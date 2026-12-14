@@ -8,6 +8,7 @@ import { MessageSquare } from 'lucide-react'
 import { getBaseUrl } from '@/lib/utils'
 import { CookieBanner } from '@/components/CookieBanner'
 import { ExitIntentNewsletter } from '@/components/ExitIntentNewsletter'
+import { FestiveSnow } from '@/components/FestiveSnow'
 import './globals.css'
 
 const jetbrainsMono = {
@@ -157,6 +158,7 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
+          <FestiveSnow />
           {children}
           <Toaster />
           <ScrollProgress />

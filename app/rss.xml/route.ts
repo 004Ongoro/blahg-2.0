@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import dbConnect from '@/lib/mongodb'
 import Post from '@/models/Post'
 import { getBaseUrl } from '@/lib/utils'
+import { watermarkHtmlImages } from '@/lib/watermark'
 import { unified } from 'unified'
 import remarkParse from 'remark-parse'
 import remarkRehype from 'remark-rehype'
@@ -33,6 +34,8 @@ export async function GET() {
         .use(rehypeStringify)
         .process(post.content)
 
+      const watermarkedHtml = watermarkHtmlImages(String(htmlContent), { absolute: true })
+
       return `
         <item>
           <title><![CDATA[${post.title}]]></title>
@@ -40,7 +43,7 @@ export async function GET() {
           <guid isPermaLink="true">${itemUrl}</guid>
           <pubDate>${new Date(post.createdAt).toUTCString()}</pubDate>
           <description><![CDATA[${post.excerpt}]]></description>
-          <content:encoded><![CDATA[${String(htmlContent)}]]></content:encoded>
+          <content:encoded><![CDATA[${watermarkedHtml}]]></content:encoded>
         </item>
       `
     })

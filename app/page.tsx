@@ -6,6 +6,7 @@ import { Newsletter } from '@/components/Newsletter'
 import dbConnect from '@/lib/mongodb'
 import Post from '@/models/Post'
 import { cn } from '@/lib/utils'
+import { getWatermarkedImageUrl } from '@/lib/watermark'
 import { BookOpen, Zap, Layers } from 'lucide-react'
 import {
   Pagination,
@@ -43,8 +44,14 @@ async function getPosts(page: number = 1, limit: number = 20, filter: FilterType
       Post.countDocuments({ published: true, isDraft: { $ne: true }, type: 'note' })
     ])
 
+    const serialized = JSON.parse(JSON.stringify(posts)).map((post: any) =>
+      post.coverImage
+        ? { ...post, coverImage: getWatermarkedImageUrl(post.coverImage) }
+        : post
+    )
+
     return {
-      posts: JSON.parse(JSON.stringify(posts)),
+      posts: serialized,
       totalPages: Math.ceil(total / limit),
       currentPage: page,
       counts: {

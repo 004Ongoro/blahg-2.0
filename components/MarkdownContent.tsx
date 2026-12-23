@@ -12,6 +12,7 @@ import { splitContentWithPolls, ParsedPoll } from '@/lib/polls'
 import { PollWidget } from './PollWidget'
 import dbConnect from '@/lib/mongodb'
 import Poll from '@/models/Poll'
+import { getWatermarkedImageUrl, shouldWatermarkUrl } from '@/lib/watermark'
 
 interface MarkdownContentProps {
   content: string
@@ -42,6 +43,7 @@ function processYouTubeEmbeds(content: string): string {
     return `\n<div class="custom-youtube-card group my-8" onclick="this.outerHTML='<div class=\\'youtube-embed aspect-video my-8 rounded-2xl overflow-hidden shadow-xl border border-foreground/15\\'><iframe src=\\'https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0\\' frameborder=\\'0\\' allow=\\'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\\' allowfullscreen class=\\'w-full h-full rounded-2xl\\'></iframe></div>';">
   <div class="relative w-full aspect-video rounded-2xl overflow-hidden border border-foreground/15 dark:border-white/15 bg-black shadow-xl cursor-pointer flex items-center justify-center">
     <img 
+      data-no-watermark="true"
       src="https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg" 
       onError="this.onerror=null;this.src='https://i.ytimg.com/vi/${videoId}/mqdefault.jpg';"
       alt="Video Thumbnail"
@@ -136,12 +138,16 @@ function processImages(html: string): string {
   
   return html.replace(imgRegex, (match, wrappedImg, wrappedAttrs, standaloneImg, standaloneAttrs) => {
     const attrs = wrappedAttrs || standaloneAttrs;
+
+    // Skip explicitly opted-out images (e.g. YouTube facade thumbnails)
+    if (/data-no-watermark/i.test(attrs)) return match;
     
     const srcMatch = attrs.match(/src="([^"]*)"/);
     const altMatch = attrs.match(/alt="([^"]*)"/);
     const titleMatch = attrs.match(/title="([^"]*)"/);
     
-    const src = srcMatch ? srcMatch[1] : '';
+    const rawSrc = srcMatch ? srcMatch[1] : '';
+    const src = rawSrc.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
     const alt = altMatch ? altMatch[1] : '';
     const title = titleMatch ? titleMatch[1] : '';
     
@@ -151,8 +157,15 @@ function processImages(html: string): string {
     const captionText = alt || title;
     const caption = captionText ? `<figcaption class="image-caption">${captionText}</figcaption>` : '';
     
-    // Add custom zoom class to let users know it's clickable
+    // Route eligible blog images through the server-side watermark endpoint so
+    // both viewing (inline & gallery lightbox) and downloading include the watermark.
     let cleanAttrs = attrs;
+    if (srcMatch && shouldWatermarkUrl(src)) {
+      const watermarkedSrc = getWatermarkedImageUrl(src).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+      cleanAttrs = cleanAttrs.replace(srcMatch[0], `src="${watermarkedSrc}"`);
+    }
+
+    // Add custom zoom class to let users know it's clickable
     if (cleanAttrs.match(/class="([^"]*)"/)) {
       cleanAttrs = cleanAttrs.replace(/class="([^"]*)"/, 'class="cursor-zoom-in hover:opacity-95 transition-opacity $1"');
     } else {

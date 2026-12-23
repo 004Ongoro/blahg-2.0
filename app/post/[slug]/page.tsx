@@ -9,6 +9,7 @@ import { Newsletter } from '@/components/Newsletter'
 import dbConnect from '@/lib/mongodb'
 import Post from '@/models/Post'
 import { getBaseUrl, cn } from '@/lib/utils'
+import { getWatermarkedImageUrl } from '@/lib/watermark'
 import { ChevronLeft, ChevronRight, Calendar, Clock, BookOpen, Sparkles, Layers } from 'lucide-react'
 import { PostReactions } from '@/components/PostReactions'
 import { SocialShare } from '@/components/SocialShare'
@@ -139,7 +140,10 @@ export async function generateMetadata({ params }: Props) {
 
   const baseUrl = getBaseUrl()
   const coverUrl = post.coverImage
-    ? (post.coverImage.startsWith('http') ? post.coverImage : `${baseUrl}${post.coverImage}`)
+    ? (() => {
+        const watermarked = getWatermarkedImageUrl(post.coverImage, { absolute: true })
+        return watermarked.startsWith('http') ? watermarked : `${baseUrl}${watermarked}`
+      })()
     : null
   const ogImageUrl = coverUrl || `${baseUrl}/post/${slug}/opengraph-image`
 
@@ -193,7 +197,10 @@ export default async function PostPage({ params }: Props) {
   const nav = await getPrevNextPosts(post.createdAt)
   const baseUrl = getBaseUrl()
   const coverUrl = post.coverImage
-    ? (post.coverImage.startsWith('http') ? post.coverImage : `${baseUrl}${post.coverImage}`)
+    ? (() => {
+        const watermarked = getWatermarkedImageUrl(post.coverImage, { absolute: true })
+        return watermarked.startsWith('http') ? watermarked : `${baseUrl}${watermarked}`
+      })()
     : null
   const ogImageUrl = coverUrl || `${baseUrl}/post/${slug}/opengraph-image`
 

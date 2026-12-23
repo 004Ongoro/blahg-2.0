@@ -7,6 +7,7 @@ import { notFound } from 'next/navigation'
 import { Layers, ChevronLeft, Info, Terminal, Activity } from 'lucide-react'
 import Link from 'next/link'
 import { cn, getBaseUrl } from '@/lib/utils'
+import { getWatermarkedImageUrl } from '@/lib/watermark'
 
 export const dynamic = 'force-static'
 export const revalidate = false
@@ -37,7 +38,11 @@ async function getSeriesPosts(seriesName: string) {
       isDraft: { $ne: true }
     }).sort({ seriesOrder: 1, createdAt: 1 }).lean()
     
-    return JSON.parse(JSON.stringify(posts))
+    return JSON.parse(JSON.stringify(posts)).map((post: any) =>
+      post.coverImage
+        ? { ...post, coverImage: getWatermarkedImageUrl(post.coverImage) }
+        : post
+    )
   } catch (error) {
     console.error('Error fetching series posts:', error)
     return []

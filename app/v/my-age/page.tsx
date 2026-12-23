@@ -23,18 +23,22 @@ import {
   Wind,
 } from 'lucide-react'
 
-import { ThemeToggle } from '@/components/ThemeToggle'
+import { Header } from '@/components/Header'
+import { Footer } from '@/components/Footer'
 import { cn } from '@/lib/utils'
 
 import {
-  BIRTH_DATE,
+  DEFAULT_BIRTH_DATE_STR,
+  DEFAULT_BIRTH_TIME_STR,
   computeAgeTelemetry,
   formatDurationHuman,
+  parseBirthDate,
   type AgeTelemetry,
   type MilestoneItem,
   type TimezoneOption,
 } from '@/lib/age-chrono'
 
+const STORAGE_BIRTH_DATE_KEY = 'chrono_birth_date_v1'
 const STORAGE_BIRTH_TIME_KEY = 'chrono_birth_time_v1'
 const STORAGE_TZ_KEY = 'chrono_tz_v1'
 
@@ -208,7 +212,8 @@ function DetailRow({
 export default function PrivateAgeTelemetryPage() {
   const [mounted, setMounted] = useState(false)
   const [nowMs, setNowMs] = useState(() => Date.now())
-  const [birthTime, setBirthTime] = useState('00:00:00')
+  const [birthDateStr, setBirthDateStr] = useState(DEFAULT_BIRTH_DATE_STR)
+  const [birthTime, setBirthTime] = useState(DEFAULT_BIRTH_TIME_STR)
   const [tzMode, setTzMode] =
     useState<TimezoneOption>('Africa/Nairobi')
   const [milestoneFilter, setMilestoneFilter] =
@@ -218,6 +223,10 @@ export default function PrivateAgeTelemetryPage() {
   // Restore preferences
   useEffect(() => {
     try {
+      const savedDate = window.localStorage.getItem(
+        STORAGE_BIRTH_DATE_KEY
+      )
+
       const savedTime = window.localStorage.getItem(
         STORAGE_BIRTH_TIME_KEY
       )
@@ -225,6 +234,10 @@ export default function PrivateAgeTelemetryPage() {
       const savedTz = window.localStorage.getItem(
         STORAGE_TZ_KEY
       ) as TimezoneOption | null
+
+      if (savedDate && /^\d{4}-\d{2}-\d{2}$/.test(savedDate)) {
+        setBirthDateStr(savedDate)
+      }
 
       if (savedTime && /^\d{2}:\d{2}(:\d{2})?$/.test(savedTime)) {
         setBirthTime(
@@ -260,10 +273,27 @@ export default function PrivateAgeTelemetryPage() {
     return () => window.clearInterval(interval)
   }, [mounted])
 
+  const handleBirthDateChange = (value: string) => {
+    const normalized = /^\d{4}-\d{2}-\d{2}$/.test(value)
+      ? value
+      : DEFAULT_BIRTH_DATE_STR
+
+    setBirthDateStr(normalized)
+
+    try {
+      window.localStorage.setItem(
+        STORAGE_BIRTH_DATE_KEY,
+        normalized
+      )
+    } catch {
+      // Ignore storage errors.
+    }
+  }
+
   const handleBirthTimeChange = (value: string) => {
     const normalized = value.length === 5
       ? `${value}:00`
-      : value || '00:00:00'
+      : value || DEFAULT_BIRTH_TIME_STR
 
     setBirthTime(normalized)
 
@@ -287,27 +317,38 @@ export default function PrivateAgeTelemetryPage() {
     }
   }
 
+  const isCustomConfig =
+    birthDateStr !== DEFAULT_BIRTH_DATE_STR ||
+    birthTime !== DEFAULT_BIRTH_TIME_STR ||
+    tzMode !== 'Africa/Nairobi'
+
   const resetSettings = () => {
-    handleBirthTimeChange('00:00:00')
+    handleBirthDateChange(DEFAULT_BIRTH_DATE_STR)
+    handleBirthTimeChange(DEFAULT_BIRTH_TIME_STR)
     handleTzChange('Africa/Nairobi')
   }
+
+  const parsedBirthDate = useMemo(
+    () => parseBirthDate(birthDateStr),
+    [birthDateStr]
+  )
 
   const telemetry: AgeTelemetry | null = useMemo(() => {
     if (!mounted) return null
 
-    return computeAgeTelemetry(nowMs, birthTime, tzMode)
-  }, [mounted, nowMs, birthTime, tzMode])
+    return computeAgeTelemetry(nowMs, birthTime, tzMode, parsedBirthDate)
+  }, [mounted, nowMs, birthTime, tzMode, parsedBirthDate])
 
   const copySummary = async () => {
     if (!telemetry) return
 
     const summary = [
-      `DOB: ${BIRTH_DATE.year}-${pad2(BIRTH_DATE.month)}-${pad2(BIRTH_DATE.day)} ${birthTime} (${telemetry.resolvedTimeZone})`,
-      `Exact Age: ${telemetry.exact.years}y ${telemetry.exact.months}m ${telemetry.exact.days}d ${pad2(telemetry.exact.hours)}:${pad2(telemetry.exact.minutes)}:${pad2(telemetry.exact.seconds)}`,
-      `Decimal Age: ${telemetry.decimalAge.toFixed(9)} yrs`,
-      `Total Days: ${telemetry.totals.days.toFixed(4)}`,
-      `Total Seconds: ${Math.floor(telemetry.totals.seconds).toLocaleString('en-US')}`,
-      `ISO-8601: ${telemetry.isoDuration}`,
+      `My DOB: ${telemetry.birthDate.year}-${pad2(telemetry.birthDate.month)}-${pad2(telemetry.birthDate.day)} ${birthTime} (${telemetry.resolvedTimeZone})`,
+      `My Exact Age: ${telemetry.exact.years}y ${telemetry.exact.months}m ${telemetry.exact.days}d ${pad2(telemetry.exact.hours)}:${pad2(telemetry.exact.minutes)}:${pad2(telemetry.exact.seconds)}`,
+      `My Decimal Age: ${telemetry.decimalAge.toFixed(9)} yrs`,
+      `My Total Days: ${telemetry.totals.days.toFixed(4)}`,
+      `My Total Seconds: ${Math.floor(telemetry.totals.seconds).toLocaleString('en-US')}`,
+      `My ISO-8601: ${telemetry.isoDuration}`,
     ].join('\n')
 
     try {
@@ -321,12 +362,16 @@ export default function PrivateAgeTelemetryPage() {
 
   if (!mounted || !telemetry) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-background text-foreground p-6">
-        <div className="flex items-center gap-3 text-sm text-muted-foreground">
-          <Clock className="h-4 w-4 animate-spin text-accent" />
-          <span>Loading your time data...</span>
-        </div>
-      </main>
+      <div className="min-h-screen flex flex-col bg-background text-foreground">
+        <Header />
+        <main className="flex-1 flex items-center justify-center p-6 pt-24">
+          <div className="flex items-center gap-3 text-sm text-muted-foreground">
+            <Clock className="h-4 w-4 animate-spin text-accent" />
+            <span>Loading my time data...</span>
+          </div>
+        </main>
+        <Footer />
+      </div>
     )
   }
 
@@ -338,7 +383,11 @@ export default function PrivateAgeTelemetryPage() {
     cosmic,
     physiology,
     milestones,
+    profile,
+    birthDate,
   } = telemetry
+
+  const [birthstone, birthFlower] = profile.birthstoneFlower.split(' / ')
 
   const upcomingMilestones = milestones.filter(
     (m) => !m.achieved
@@ -364,19 +413,24 @@ export default function PrivateAgeTelemetryPage() {
   const totalSecInt = Math.floor(totals.seconds)
   const remainderDaysInWeek = Math.floor(totals.days % 7)
 
-  const lifeGridTotalYears = 90
+  const lifeGridTotalYears = Math.max(90, exact.years + 1)
 
   const livedPctOf90 = Math.min(
     100,
     (telemetry.decimalAge / lifeGridTotalYears) * 100
   )
 
-  return (
-    <main className="min-h-screen bg-background text-foreground pb-20">
+  const maxDateStr = `${telemetry.nowParts.year}-${pad2(telemetry.nowParts.month)}-${pad2(telemetry.nowParts.day)}`
+  const fullMonthName = profile.fullDateLabel.split(', ')[1]?.replace(/\s+\d+$/, '') || ''
 
-      {/* HEADER */}
-      <header className="sticky top-0 z-40 border-b border-border/70 bg-background/90 backdrop-blur-xl">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+  return (
+    <div className="min-h-screen flex flex-col bg-background text-foreground">
+      <Header />
+
+      <main className="flex-1 max-w-6xl mx-auto px-4 sm:px-6 pt-24 md:pt-28 pb-8 w-full">
+
+        {/* CONTROLS BAR */}
+        <section className="rounded-2xl border border-border/70 bg-card/85 backdrop-blur-md px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xs">
 
           <div className="flex items-center gap-3 min-w-0">
             <div className="h-9 w-9 rounded-xl bg-accent/10 flex items-center justify-center text-accent shrink-0">
@@ -384,25 +438,42 @@ export default function PrivateAgeTelemetryPage() {
             </div>
 
             <div className="min-w-0">
-              <p className="text-sm font-semibold tracking-tight">
-                Personal Timeline
+              <p className="text-sm font-semibold tracking-tight flex items-center gap-2">
+                <span>My Personal Timeline</span>
+                {isCustomConfig && (
+                  <span className="rounded-full bg-secondary border border-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                    Custom DOB
+                  </span>
+                )}
               </p>
-              <p className="hidden sm:block text-xs text-muted-foreground">
-                A closer look at time lived
+              <p className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Lock className="h-3 w-3" />
+                <span>Private • Calculated locally in the browser</span>
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
 
-            <span className="hidden lg:flex items-center gap-1.5 text-xs text-muted-foreground mr-2">
-              <Lock className="h-3.5 w-3.5" />
-              Private
-            </span>
+            <label className="flex items-center gap-2 rounded-lg border border-border/70 bg-background/80 px-2.5 py-2 text-xs">
+              <span className="text-muted-foreground">DOB</span>
 
-            <label className="flex items-center gap-2 rounded-lg border border-border/70 px-2.5 py-2 text-xs">
+              <input
+                type="date"
+                min="1900-01-01"
+                max={maxDateStr}
+                value={birthDateStr}
+                onChange={(e) =>
+                  handleBirthDateChange(e.target.value)
+                }
+                aria-label="Birth date"
+                className="bg-transparent text-foreground font-medium tabular-nums focus:outline-none"
+              />
+            </label>
+
+            <label className="flex items-center gap-2 rounded-lg border border-border/70 bg-background/80 px-2.5 py-2 text-xs">
               <span className="hidden sm:inline text-muted-foreground">
-                Birth time
+                Time
               </span>
 
               <input
@@ -423,29 +494,29 @@ export default function PrivateAgeTelemetryPage() {
                 handleTzChange(e.target.value as TimezoneOption)
               }
               aria-label="Timezone reference"
-              className="max-w-[105px] sm:max-w-none rounded-lg border border-border/70 bg-background px-2.5 py-2 text-xs text-foreground focus:outline-none"
+              className="max-w-[110px] sm:max-w-none rounded-lg border border-border/70 bg-background/80 px-2.5 py-2 text-xs text-foreground focus:outline-none cursor-pointer"
             >
               <option value="Africa/Nairobi">EAT</option>
               <option value="local">Local time</option>
               <option value="UTC">UTC</option>
             </select>
 
-            {(birthTime !== '00:00:00' ||
-              tzMode !== 'Africa/Nairobi') && (
+            {isCustomConfig && (
               <button
                 onClick={resetSettings}
-                title="Reset settings"
-                aria-label="Reset settings"
-                className="h-9 w-9 flex items-center justify-center rounded-lg border border-border/70 text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+                title="Reset to my default (Feb 28, 2004 • 00:00:00 EAT)"
+                aria-label="Reset to my default birthday and time"
+                className="h-9 px-2.5 flex items-center justify-center gap-1.5 rounded-lg border border-accent/40 bg-accent/10 text-accent text-xs font-medium hover:bg-accent/20 transition-colors cursor-pointer"
               >
-                <RotateCcw className="h-4 w-4" />
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Reset</span>
               </button>
             )}
 
             <button
               onClick={copySummary}
-              aria-label="Copy age summary"
-              className="h-9 w-9 sm:w-auto sm:px-3 flex items-center justify-center gap-2 rounded-lg border border-border/70 text-sm hover:bg-secondary transition-colors"
+              aria-label="Copy my age summary"
+              className="h-9 w-9 sm:w-auto sm:px-3 flex items-center justify-center gap-2 rounded-lg border border-border/70 bg-background/80 text-xs sm:text-sm hover:bg-secondary transition-colors cursor-pointer"
             >
               {copied ? (
                 <>
@@ -459,23 +530,22 @@ export default function PrivateAgeTelemetryPage() {
                 </>
               )}
             </button>
-
-            <div className="border border-border/70 rounded-lg p-1">
-              <ThemeToggle />
-            </div>
           </div>
-        </div>
-      </header>
+        </section>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        {telemetry.isFutureBirth && (
+          <div className="mt-6 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-700 dark:text-amber-300">
+            That birth date is in the future — pick a past date/time or click Reset to return to my default origin.
+          </div>
+        )}
 
         {/* HERO */}
-        <section className="pt-12 sm:pt-16 pb-14 sm:pb-20">
+        <section className="pt-10 sm:pt-14 pb-14 sm:pb-20">
 
           <div className="flex flex-wrap items-center justify-between gap-4 mb-10">
             <div>
               <p className="text-sm text-muted-foreground">
-                Born Saturday, February 28, 2004
+                Born {profile.fullDateLabel}
               </p>
               <p className="text-xs text-muted-foreground mt-1">
                 Currently viewing time in {telemetry.resolvedTimeZone}
@@ -490,11 +560,11 @@ export default function PrivateAgeTelemetryPage() {
 
           <div className="max-w-3xl">
             <p className="text-sm font-medium text-accent mb-4">
-              Your time so far
+              My time so far
             </p>
 
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-semibold tracking-tight leading-tight">
-              Your life,
+              My life,
               <br />
               <span className="text-muted-foreground">
                 in numbers.
@@ -502,8 +572,8 @@ export default function PrivateAgeTelemetryPage() {
             </h1>
 
             <p className="mt-5 text-sm sm:text-base text-muted-foreground max-w-xl leading-relaxed">
-              Every second adds to your story. Here's a live
-              breakdown of the time you've spent on Earth.
+              Every second adds to my story. Here&apos;s a live
+              breakdown of the time I&apos;ve spent on Earth.
             </p>
           </div>
 
@@ -598,7 +668,7 @@ export default function PrivateAgeTelemetryPage() {
               <div className="flex items-center justify-between gap-3 mb-3">
                 <div>
                   <p className="text-sm font-medium">
-                    Progress towards your next birthday
+                    Progress towards my next birthday
                   </p>
                   <p className="text-xs text-muted-foreground mt-1">
                     Age {exact.years} to {telemetry.nextBirthdayAge}
@@ -624,7 +694,7 @@ export default function PrivateAgeTelemetryPage() {
 
               <div className="flex justify-between gap-3 mt-3 text-xs text-muted-foreground">
                 <span>
-                  {telemetry.sinceLastBirthdayDays.toFixed(1)} days since your last birthday
+                  {telemetry.sinceLastBirthdayDays.toFixed(1)} days since my last birthday
                 </span>
                 <span>
                   {(100 - telemetry.yearProgressPct).toFixed(2)}% left
@@ -636,7 +706,7 @@ export default function PrivateAgeTelemetryPage() {
 
               <div>
                 <p className="text-xs text-muted-foreground">
-                  Next birthday · Age {telemetry.nextBirthdayAge}
+                  My next birthday · Age {telemetry.nextBirthdayAge}
                 </p>
 
                 <p className="mt-2 text-lg font-semibold tabular-nums">
@@ -646,13 +716,13 @@ export default function PrivateAgeTelemetryPage() {
                 </p>
 
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {telemetry.nextBirthdayWeekday}, February 28
+                  {telemetry.nextBirthdayWeekday}, {fullMonthName} {birthDate.day}
                 </p>
               </div>
 
               <div>
                 <p className="text-xs text-muted-foreground">
-                  Next half-birthday
+                  My next half-birthday
                 </p>
 
                 <p className="mt-2 text-lg font-semibold tabular-nums">
@@ -939,7 +1009,7 @@ export default function PrivateAgeTelemetryPage() {
           <SectionHeading
             eyebrow="03 · Astronomy"
             title="Beyond Earth"
-            description="Your time on Earth also represents time spent moving through the solar system."
+            description="My time on Earth also represents time spent moving through the solar system."
             icon={<Orbit className="h-4 w-4" />}
           />
 
@@ -1024,7 +1094,7 @@ export default function PrivateAgeTelemetryPage() {
           <SectionHeading
             eyebrow="04 · Human biology"
             title="The human side"
-            description="Estimated biological activity over your lifetime, using average human rates. These are statistical estimates, not personal measurements."
+            description="Estimated biological activity over my lifetime, using average human rates. These are statistical estimates, not personal measurements."
             icon={<Activity className="h-4 w-4" />}
             right={
               <span className="text-xs text-muted-foreground">
@@ -1067,7 +1137,7 @@ export default function PrivateAgeTelemetryPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-semibold">
-                  Your first 90 years
+                  My first {lifeGridTotalYears} years
                 </h3>
                 <p className="text-xs text-muted-foreground mt-1">
                   Each square represents one year.
@@ -1089,7 +1159,7 @@ export default function PrivateAgeTelemetryPage() {
                   return (
                     <div
                       key={yearIdx}
-                      title={`Age ${yearIdx} (${BIRTH_DATE.year + yearIdx})`}
+                      title={`My Age ${yearIdx} (${birthDate.year + yearIdx})`}
                       className={cn(
                         'aspect-square rounded-sm border flex items-center justify-center text-[9px] sm:text-[10px] font-mono tabular-nums',
                         isLived &&
@@ -1133,7 +1203,7 @@ export default function PrivateAgeTelemetryPage() {
           <SectionHeading
             eyebrow="05 · Birth information"
             title="Birth details & technical data"
-            description="Calendar, cultural and computational representations of your date of birth."
+            description="Calendar, cultural and computational representations of my date of birth."
             icon={<Terminal className="h-4 w-4" />}
           />
 
@@ -1145,20 +1215,20 @@ export default function PrivateAgeTelemetryPage() {
               <div className="flex items-center gap-2 mb-5">
                 <Sparkles className="h-4 w-4 text-accent" />
                 <h3 className="text-sm font-semibold">
-                  Birth profile
+                  My birth profile
                 </h3>
               </div>
 
-              <DetailRow label="Date of birth" value="February 28, 2004" />
-              <DetailRow label="Day of week" value="Saturday" />
-              <DetailRow label="Day of year" value="59 / 366" />
-              <DetailRow label="ISO week" value="2004-W09" />
-              <DetailRow label="Leap year context" value="One day before Leap Day" />
-              <DetailRow label="Generation" value="Gen Z (1997–2012)" />
-              <DetailRow label="Western zodiac" value="Pisces" />
-              <DetailRow label="Chinese zodiac" value="Wood Monkey (甲申)" />
-              <DetailRow label="Birthstone" value="Amethyst" />
-              <DetailRow label="Birth flower" value="Violet" />
+              <DetailRow label="Date of birth" value={`${fullMonthName} ${birthDate.day}, ${birthDate.year}`} />
+              <DetailRow label="Day of week" value={profile.dayOfWeek} />
+              <DetailRow label="Day of year" value={`${profile.dayOfYear} / ${profile.daysInBirthYear} (${profile.birthYearPct.toFixed(2)}%)`} />
+              <DetailRow label="ISO week" value={profile.isoWeek} />
+              <DetailRow label="Leap year context" value={profile.leapContext} />
+              <DetailRow label="Generation" value={profile.generation} />
+              <DetailRow label="Western zodiac" value={profile.westernZodiac} />
+              <DetailRow label="Chinese zodiac" value={profile.chineseZodiac} />
+              <DetailRow label="Birthstone" value={birthstone || profile.birthstoneFlower} />
+              <DetailRow label="Birth flower" value={birthFlower || '—'} />
 
             </div>
 
@@ -1224,7 +1294,7 @@ export default function PrivateAgeTelemetryPage() {
                   My birthday through the years
                 </h3>
                 <p className="text-xs text-muted-foreground mt-1">
-                  How February 28 falls on the calendar.
+                  How {fullMonthName} {birthDate.day} falls on the calendar.
                 </p>
               </div>
             </div>
@@ -1269,28 +1339,9 @@ export default function PrivateAgeTelemetryPage() {
           </div>
         </section>
 
-        {/* FOOTER */}
-        <footer className="border-t border-border/70 py-8 mt-6">
+      </main>
 
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-
-            <div>
-              <p className="text-sm font-semibold">
-                Personal Timeline
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                A record of time, measured one second at a time.
-              </p>
-            </div>
-
-            <div className="text-xs text-muted-foreground">
-              Calculated locally in your browser.
-            </div>
-
-          </div>
-        </footer>
-
-      </div>
-    </main>
+      <Footer />
+    </div>
   )
 }

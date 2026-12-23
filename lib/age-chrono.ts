@@ -3,11 +3,36 @@
  * utilities anchored to birth date February 28, 2004.
  */
 
-export const BIRTH_DATE = {
+export interface BirthDate {
+  year: number
+  month: number
+  day: number
+}
+
+export const BIRTH_DATE: BirthDate = {
   year: 2004,
   month: 2,
   day: 28,
-} as const
+}
+
+export const DEFAULT_BIRTH_DATE_STR = '2004-02-28'
+export const DEFAULT_BIRTH_TIME_STR = '00:00:00'
+
+export interface BirthProfileInfo {
+  fullDateLabel: string
+  shortDateLabel: string
+  shortMonthDay: string
+  dayOfWeek: string
+  dayOfYear: number
+  daysInBirthYear: number
+  birthYearPct: number
+  isoWeek: string
+  leapContext: string
+  generation: string
+  westernZodiac: string
+  chineseZodiac: string
+  birthstoneFlower: string
+}
 
 export type TimezoneOption = 'Africa/Nairobi' | 'local' | 'UTC'
 
@@ -61,9 +86,12 @@ export interface BirthdayRow {
 export interface AgeTelemetry {
   nowMs: number
   birthMs: number
+  birthDate: BirthDate
+  isFutureBirth: boolean
   resolvedTimeZone: string
   birthParts: ZonedDateParts
   nowParts: ZonedDateParts
+  profile: BirthProfileInfo
   exact: ExactCalendarAge
   decimalAge: number
   yearProgressPct: number
@@ -230,6 +258,167 @@ export function zonedTimeToEpochMs(
   return guess
 }
 
+export function parseBirthDate(dateStr: string): BirthDate {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec((dateStr || '').trim())
+  if (!match) return { ...BIRTH_DATE }
+
+  const year = Math.min(2100, Math.max(1900, Number.parseInt(match[1], 10)))
+  const month = Math.min(12, Math.max(1, Number.parseInt(match[2], 10)))
+  const maxDay = daysInMonth(year, month)
+  const day = Math.min(maxDay, Math.max(1, Number.parseInt(match[3], 10)))
+  return { year, month, day }
+}
+
+export function formatBirthDateInput(date: BirthDate): string {
+  return `${String(date.year).padStart(4, '0')}-${String(date.month).padStart(2, '0')}-${String(date.day).padStart(2, '0')}`
+}
+
+function resolveAnniversaryInYear(year: number, month: number, day: number): { month: number; day: number } {
+  if (month === 2 && day === 29 && !isLeapYear(year)) {
+    return { month: 2, day: 28 }
+  }
+  return { month, day }
+}
+
+function getDayOfYear(year: number, month: number, day: number): number {
+  let total = day
+  for (let m = 1; m < month; m++) {
+    total += daysInMonth(year, m)
+  }
+  return total
+}
+
+function getIsoWeekLabel(year: number, month: number, day: number): string {
+  const date = new Date(Date.UTC(year, month - 1, day))
+  const dayNum = date.getUTCDay() || 7
+  date.setUTCDate(date.getUTCDate() + 4 - dayNum)
+  const isoYear = date.getUTCFullYear()
+  const yearStart = new Date(Date.UTC(isoYear, 0, 1))
+  const weekNo = Math.ceil(((date.getTime() - yearStart.getTime()) / MS_PER_DAY + 1) / 7)
+  return `${isoYear}-W${String(weekNo).padStart(2, '0')}`
+}
+
+function getLeapContext(year: number, month: number, day: number): string {
+  if (month === 2 && day === 29) return 'Born on Leap Day (Feb 29)'
+  if (isLeapYear(year) && month === 2 && day === 28) return 'Born 1 day before Leap Day'
+  if (isLeapYear(year) && month === 3 && day === 1) return 'Born 1 day after Leap Day'
+  if (isLeapYear(year)) return `Born in a leap year (${year})`
+  return 'Standard year (365 days)'
+}
+
+function getGenerationLabel(year: number): string {
+  if (year >= 2025) return 'Gen Beta (2025+)'
+  if (year >= 2013) return 'Gen Alpha (2013–2024)'
+  if (year >= 1997) return 'Gen Z (1997–2012)'
+  if (year >= 1981) return 'Millennial (1981–1996)'
+  if (year >= 1965) return 'Gen X (1965–1980)'
+  if (year >= 1946) return 'Baby Boomer (1946–1964)'
+  if (year >= 1928) return 'Silent Gen (1928–1945)'
+  return 'Greatest Gen (1901–1927)'
+}
+
+function getWesternZodiac(month: number, day: number): string {
+  const md = month * 100 + day
+  if (md >= 321 && md <= 419) return 'Aries (Mar 21 – Apr 19)'
+  if (md >= 420 && md <= 520) return 'Taurus (Apr 20 – May 20)'
+  if (md >= 521 && md <= 620) return 'Gemini (May 21 – Jun 20)'
+  if (md >= 621 && md <= 722) return 'Cancer (Jun 21 – Jul 22)'
+  if (md >= 723 && md <= 822) return 'Leo (Jul 23 – Aug 22)'
+  if (md >= 823 && md <= 922) return 'Virgo (Aug 23 – Sep 22)'
+  if (md >= 923 && md <= 1022) return 'Libra (Sep 23 – Oct 22)'
+  if (md >= 1023 && md <= 1121) return 'Scorpio (Oct 23 – Nov 21)'
+  if (md >= 1122 && md <= 1221) return 'Sagittarius (Nov 22 – Dec 21)'
+  if (md >= 1222 || md <= 119) return 'Capricorn (Dec 22 – Jan 19)'
+  if (md >= 120 && md <= 218) return 'Aquarius (Jan 20 – Feb 18)'
+  return 'Pisces (Feb 19 – Mar 20)'
+}
+
+const CHINESE_ANIMALS = [
+  ['Rat', '子'],
+  ['Ox', '丑'],
+  ['Tiger', '寅'],
+  ['Rabbit', '卯'],
+  ['Dragon', '辰'],
+  ['Snake', '巳'],
+  ['Horse', '午'],
+  ['Goat', '未'],
+  ['Monkey', '申'],
+  ['Rooster', '酉'],
+  ['Dog', '戌'],
+  ['Pig', '亥'],
+] as const
+
+const CHINESE_STEMS = [
+  ['Wood', '甲'],
+  ['Wood', '乙'],
+  ['Fire', '丙'],
+  ['Fire', '丁'],
+  ['Earth', '戊'],
+  ['Earth', '己'],
+  ['Metal', '庚'],
+  ['Metal', '辛'],
+  ['Water', '壬'],
+  ['Water', '癸'],
+] as const
+
+function getChineseZodiac(year: number): string {
+  const stemIdx = ((year - 1984) % 10 + 10) % 10
+  const branchIdx = ((year - 1984) % 12 + 12) % 12
+  const [element, stemChar] = CHINESE_STEMS[stemIdx]
+  const [animal, branchChar] = CHINESE_ANIMALS[branchIdx]
+  return `${element} ${animal} (${stemChar}${branchChar})`
+}
+
+const BIRTHSTONE_FLOWERS = [
+  'Garnet / Carnation',
+  'Amethyst / Violet',
+  'Aquamarine / Daffodil',
+  'Diamond / Daisy',
+  'Emerald / Lily of the Valley',
+  'Pearl / Rose',
+  'Ruby / Larkspur',
+  'Peridot / Gladiolus',
+  'Sapphire / Aster',
+  'Opal / Marigold',
+  'Topaz / Chrysanthemum',
+  'Turquoise / Narcissus',
+] as const
+
+const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+] as const
+
+const MONTH_SHORT = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+] as const
+
+function buildBirthProfile(birthDate: BirthDate, weekday: string): BirthProfileInfo {
+  const { year, month, day } = birthDate
+  const dayOfYear = getDayOfYear(year, month, day)
+  const daysInBirthYear = isLeapYear(year) ? 366 : 365
+  const birthYearPct = (dayOfYear / daysInBirthYear) * 100
+  const fullMonth = MONTH_NAMES[month - 1]
+  const shortMonth = MONTH_SHORT[month - 1]
+
+  return {
+    fullDateLabel: `${weekday}, ${fullMonth} ${day}, ${year}`,
+    shortDateLabel: `${shortMonth} ${day}, ${year}`,
+    shortMonthDay: `${shortMonth} ${day}`,
+    dayOfWeek: weekday,
+    dayOfYear,
+    daysInBirthYear,
+    birthYearPct,
+    isoWeek: getIsoWeekLabel(year, month, day),
+    leapContext: getLeapContext(year, month, day),
+    generation: getGenerationLabel(year),
+    westernZodiac: getWesternZodiac(month, day),
+    chineseZodiac: getChineseZodiac(year),
+    birthstoneFlower: BIRTHSTONE_FLOWERS[month - 1],
+  }
+}
+
 export function parseBirthTime(timeStr: string): { hour: number; minute: number; second: number } {
   const [h = '0', m = '0', s = '0'] = timeStr.split(':')
   const hour = Math.min(23, Math.max(0, Number.parseInt(h, 10) || 0))
@@ -302,7 +491,13 @@ function getMoonPhaseName(fraction: number): string {
   return 'Waning Crescent'
 }
 
-function buildMilestones(birthMs: number, nowMs: number, timeZone: string, birthTime: { hour: number; minute: number; second: number }): MilestoneItem[] {
+function buildMilestones(
+  birthDate: BirthDate,
+  birthMs: number,
+  nowMs: number,
+  timeZone: string,
+  birthTime: { hour: number; minute: number; second: number }
+): MilestoneItem[] {
   const definitions: Array<{
     id: string
     label: string
@@ -367,16 +562,18 @@ function buildMilestones(birthMs: number, nowMs: number, timeZone: string, birth
     })
   }
 
-  const yearTargets = [18, 20, 21, 25, 30, 40, 50, 60]
+  const yearTargets = [18, 20, 21, 25, 30, 40, 50, 60, 75, 80]
   for (const y of yearTargets) {
+    const targetYear = birthDate.year + y
+    const anniv = resolveAnniversaryInYear(targetYear, birthDate.month, birthDate.day)
     definitions.push({
       id: `y-${y}`,
       label: y === 25 ? 'Quarter Century (25y)' : `${y}th Birthday`,
       category: 'years',
       targetDateMs: zonedTimeToEpochMs(
-        BIRTH_DATE.year + y,
-        BIRTH_DATE.month,
-        BIRTH_DATE.day,
+        targetYear,
+        anniv.month,
+        anniv.day,
         birthTime.hour,
         birthTime.minute,
         birthTime.second,
@@ -398,15 +595,22 @@ function buildMilestones(birthMs: number, nowMs: number, timeZone: string, birth
 export function computeAgeTelemetry(
   nowMs: number,
   birthTimeStr: string,
-  timezoneMode: TimezoneOption
+  timezoneMode: TimezoneOption,
+  birthDateInput: BirthDate = BIRTH_DATE
 ): AgeTelemetry {
   const resolvedTimeZone = resolveTimeZone(timezoneMode)
   const birthTime = parseBirthTime(birthTimeStr)
+  const clampedDay = Math.min(daysInMonth(birthDateInput.year, birthDateInput.month), Math.max(1, birthDateInput.day))
+  const birthDate: BirthDate = {
+    year: birthDateInput.year,
+    month: birthDateInput.month,
+    day: clampedDay,
+  }
 
   const birthMs = zonedTimeToEpochMs(
-    BIRTH_DATE.year,
-    BIRTH_DATE.month,
-    BIRTH_DATE.day,
+    birthDate.year,
+    birthDate.month,
+    birthDate.day,
     birthTime.hour,
     birthTime.minute,
     birthTime.second,
@@ -416,15 +620,20 @@ export function computeAgeTelemetry(
 
   const birthParts = getZonedParts(birthMs, resolvedTimeZone)
   const nowParts = getZonedParts(nowMs, resolvedTimeZone)
-  const exact = computeExactCalendarAge(birthParts, nowParts)
+  const isFutureBirth = nowMs < birthMs
+  const exact = isFutureBirth
+    ? { years: 0, months: 0, days: 0, hours: 0, minutes: 0, seconds: 0, milliseconds: 0 }
+    : computeExactCalendarAge(birthParts, nowParts)
 
-  const lastBirthdayYear = BIRTH_DATE.year + exact.years
+  const lastBirthdayYear = birthDate.year + exact.years
   const nextBirthdayYear = lastBirthdayYear + 1
+  const lastAnniv = resolveAnniversaryInYear(lastBirthdayYear, birthDate.month, birthDate.day)
+  const nextAnniv = resolveAnniversaryInYear(nextBirthdayYear, birthDate.month, birthDate.day)
 
   const lastBirthdayMs = zonedTimeToEpochMs(
     lastBirthdayYear,
-    BIRTH_DATE.month,
-    BIRTH_DATE.day,
+    lastAnniv.month,
+    lastAnniv.day,
     birthTime.hour,
     birthTime.minute,
     birthTime.second,
@@ -432,20 +641,22 @@ export function computeAgeTelemetry(
     resolvedTimeZone
   )
 
-  const nextBirthdayMs = zonedTimeToEpochMs(
-    nextBirthdayYear,
-    BIRTH_DATE.month,
-    BIRTH_DATE.day,
-    birthTime.hour,
-    birthTime.minute,
-    birthTime.second,
-    0,
-    resolvedTimeZone
-  )
+  const nextBirthdayMs = isFutureBirth
+    ? birthMs
+    : zonedTimeToEpochMs(
+        nextBirthdayYear,
+        nextAnniv.month,
+        nextAnniv.day,
+        birthTime.hour,
+        birthTime.minute,
+        birthTime.second,
+        0,
+        resolvedTimeZone
+      )
 
   const yearSpanMs = Math.max(1, nextBirthdayMs - lastBirthdayMs)
-  const yearElapsedMs = Math.max(0, nowMs - lastBirthdayMs)
-  const yearFraction = Math.min(1, Math.max(0, yearElapsedMs / yearSpanMs))
+  const yearElapsedMs = isFutureBirth ? 0 : Math.max(0, nowMs - lastBirthdayMs)
+  const yearFraction = isFutureBirth ? 0 : Math.min(1, Math.max(0, yearElapsedMs / yearSpanMs))
   const decimalAge = exact.years + yearFraction
   const yearProgressPct = yearFraction * 100
 
@@ -457,24 +668,30 @@ export function computeAgeTelemetry(
   const remMinutes = Math.floor((remainingToBirthdayMs % MS_PER_HOUR) / MS_PER_MINUTE)
   const remSeconds = Math.floor((remainingToBirthdayMs % MS_PER_MINUTE) / MS_PER_SECOND)
 
-  // Half-birthday (August 28)
-  const halfYearThisCycle = lastBirthdayYear
+  // Half-birthday (+6 months from birth month/day, clamped for short months)
+  const halfMonthRaw = birthDate.month + 6
+  const halfMonth = halfMonthRaw > 12 ? halfMonthRaw - 12 : halfMonthRaw
+  const halfYearOffset = halfMonthRaw > 12 ? 1 : 0
+  const halfYearThisCycle = lastBirthdayYear + halfYearOffset
+  const halfDayThisCycle = Math.min(daysInMonth(halfYearThisCycle, halfMonth), birthDate.day)
   const halfBirthdayCurrentCycleMs = zonedTimeToEpochMs(
     halfYearThisCycle,
-    8,
-    28,
+    halfMonth,
+    halfDayThisCycle,
     birthTime.hour,
     birthTime.minute,
     birthTime.second,
     0,
     resolvedTimeZone
   )
-  const isPastHalfThisCycle = nowMs >= halfBirthdayCurrentCycleMs
+  const isPastHalfThisCycle = !isFutureBirth && nowMs >= halfBirthdayCurrentCycleMs
+  const nextHalfYear = isPastHalfThisCycle ? halfYearThisCycle + 1 : halfYearThisCycle
+  const nextHalfDay = Math.min(daysInMonth(nextHalfYear, halfMonth), birthDate.day)
   const nextHalfBirthdayMs = isPastHalfThisCycle
     ? zonedTimeToEpochMs(
-        halfYearThisCycle + 1,
-        8,
-        28,
+        nextHalfYear,
+        halfMonth,
+        nextHalfDay,
         birthTime.hour,
         birthTime.minute,
         birthTime.second,
@@ -494,11 +711,13 @@ export function computeAgeTelemetry(
 
   // Leap days (Feb 29) experienced between birthMs and nowMs
   const leapYearsLived: number[] = []
-  for (let y = BIRTH_DATE.year; y <= nowParts.year; y++) {
-    if (isLeapYear(y)) {
-      const feb29Ms = zonedTimeToEpochMs(y, 2, 29, 0, 0, 0, 0, resolvedTimeZone)
-      if (feb29Ms > birthMs && feb29Ms <= nowMs) {
-        leapYearsLived.push(y)
+  if (!isFutureBirth) {
+    for (let y = birthDate.year; y <= nowParts.year; y++) {
+      if (isLeapYear(y)) {
+        const feb29Ms = zonedTimeToEpochMs(y, 2, 29, 0, 0, 0, 0, resolvedTimeZone)
+        if (feb29Ms > birthMs && feb29Ms <= nowMs) {
+          leapYearsLived.push(y)
+        }
       }
     }
   }
@@ -542,14 +761,16 @@ export function computeAgeTelemetry(
   const sleepHours = totalHours * (8 / 24)
   const sleepYears = sleepHours / (24 * 365.2425)
 
-  // Birthday table (Age 0 through Age 35)
+  // Birthday table (Age 0 through at least Age 35, expanded if older)
+  const tableMaxAge = Math.max(35, exact.years + 5)
   const birthdayTable: BirthdayRow[] = []
-  for (let age = 0; age <= 35; age++) {
-    const yr = BIRTH_DATE.year + age
+  for (let age = 0; age <= tableMaxAge; age++) {
+    const yr = birthDate.year + age
+    const anniv = resolveAnniversaryInYear(yr, birthDate.month, birthDate.day)
     const bMs = zonedTimeToEpochMs(
       yr,
-      BIRTH_DATE.month,
-      BIRTH_DATE.day,
+      anniv.month,
+      anniv.day,
       birthTime.hour,
       birthTime.minute,
       birthTime.second,
@@ -558,8 +779,10 @@ export function computeAgeTelemetry(
     )
     const bParts = getZonedParts(bMs, resolvedTimeZone)
     let status: BirthdayRow['status'] = 'upcoming'
-    if (age < exact.years) status = 'past'
-    else if (age === exact.years) status = 'current'
+    if (!isFutureBirth) {
+      if (age < exact.years) status = 'past'
+      else if (age === exact.years) status = 'current'
+    }
 
     birthdayTable.push({
       age,
@@ -572,13 +795,17 @@ export function computeAgeTelemetry(
 
   const isoDuration = `P${exact.years}Y${exact.months}M${exact.days}DT${exact.hours}H${exact.minutes}M${exact.seconds}S`
   const julianDayAtBirth = birthMs / MS_PER_DAY + 2440587.5
+  const profile = buildBirthProfile(birthDate, birthParts.weekday)
 
   return {
     nowMs,
     birthMs,
+    birthDate,
+    isFutureBirth,
     resolvedTimeZone,
     birthParts,
     nowParts,
+    profile,
     exact,
     decimalAge,
     yearProgressPct,
@@ -630,7 +857,7 @@ export function computeAgeTelemetry(
       sleepHours,
       sleepYears,
     },
-    milestones: buildMilestones(birthMs, nowMs, resolvedTimeZone, birthTime),
+    milestones: buildMilestones(birthDate, birthMs, nowMs, resolvedTimeZone, birthTime),
     birthdayTable,
     isoDuration,
     julianDayAtBirth,

@@ -12,7 +12,7 @@ async function getAllPosts() {
     await dbConnect()
     const posts = await Post.find({ published: true, isDraft: { $ne: true } })
       .sort({ createdAt: -1 })
-      .select('title slug excerpt createdAt readTime tags type')
+      .select('title slug excerpt createdAt readTime tags type series authorName isGuest coverImage')
       .lean()
 
     return JSON.parse(JSON.stringify(posts))

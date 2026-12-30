@@ -12,6 +12,7 @@ import { ChevronLeft, Calendar, Clock, User, Zap, ArrowLeft } from 'lucide-react
 import { PostReactions } from '@/components/PostReactions'
 import { SocialShare } from '@/components/SocialShare'
 import { FormattedDate } from '@/components/FormattedDate'
+import { VerifiedBadge } from '@/components/VerifiedBadge'
 
 // Enable ISR: Cache on Netlify Edge CDN, revalidating in background or on-demand via revalidatePath
 export const revalidate = 60
@@ -261,8 +262,15 @@ export default async function NotePage({ params }: Props) {
               </div>
               <div className="text-xs font-mono">
                 <span className="text-muted-foreground">Written by </span>
-                <span className="font-bold text-foreground">
-                  {note.isGuest ? (note.authorName || 'Guest Author') : 'George Ongoro'}
+                <span className="font-bold text-foreground inline-flex items-center gap-1.5 align-middle">
+                  {note.isGuest ? (
+                    note.authorName || 'Guest Author'
+                  ) : (
+                    <>
+                      <span>George Ongoro</span>
+                      <VerifiedBadge size="sm" tooltipSide="top" />
+                    </>
+                  )}
                 </span>
               </div>
             </div>

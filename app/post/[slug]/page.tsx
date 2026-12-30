@@ -15,6 +15,7 @@ import { PostReactions } from '@/components/PostReactions'
 import { SocialShare } from '@/components/SocialShare'
 import { FormattedDate } from '@/components/FormattedDate'
 import { CommunityCallout } from '@/components/CommunityCallout'
+import { VerifiedBadge } from '@/components/VerifiedBadge'
 
 // Enable ISR: Cache on Netlify Edge CDN, revalidating in background or on-demand via revalidatePath
 export const revalidate = 60
@@ -346,9 +347,12 @@ export default async function PostPage({ params }: Props) {
                           post.authorName || 'Guest Author'
                         )
                       ) : (
-                        <Link href="/about" className="hover:text-accent transition-colors">
-                          George Ongoro
-                        </Link>
+                        <span className="inline-flex items-center gap-1.5">
+                          <Link href="/about" className="hover:text-accent transition-colors">
+                            George Ongoro
+                          </Link>
+                          <VerifiedBadge size="md" tooltipSide="top" />
+                        </span>
                       )}
                     </p>
                     <p className="text-[11px] text-muted-foreground">

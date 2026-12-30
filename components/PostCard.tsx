@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { FormattedDate } from './FormattedDate'
 import { ArrowUpRight, BookOpen, Clock, Tag, User, Zap } from 'lucide-react'
+import { VerifiedAuthorPill } from './VerifiedBadge'
 
 interface PostCardProps {
   title: string
@@ -70,11 +71,13 @@ export function PostCard({
               </span>
             )}
 
-            {isGuest && (
+            {isGuest ? (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary text-secondary-foreground text-[11px]">
                 <User size={11} />
                 <span>{authorName || 'Guest Log'}</span>
               </span>
+            ) : (
+              <VerifiedAuthorPill tooltipSide="bottom" tooltipAlign="start" />
             )}
 
             <div className="flex items-center gap-2">

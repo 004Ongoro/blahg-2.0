@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { Github, Twitter, Linkedin, Rss, MessageSquare, ArrowUpRight, Heart } from 'lucide-react'
 import { ContactDialog } from './ContactDialog'
+import { Mascot } from './Mascot'
 
 const DiscordIcon = ({ size = 18 }: { size?: number }) => (
   <svg
@@ -85,8 +86,9 @@ export function Footer() {
           {/* Brand Column (5 cols) */}
           <div className="lg:col-span-5 space-y-6">
             <div className="space-y-3">
-              <Link href="/" className="text-2xl font-sans font-extrabold tracking-tight text-foreground block">
-                George Ongoro <span className="text-accent">Blog</span>
+              <Link href="/" className="group/brand inline-flex items-center gap-3 text-2xl font-sans font-extrabold tracking-tight text-foreground">
+                <Mascot variant="footer" />
+                <span>George Ongoro <span className="text-accent">Blog</span></span>
               </Link>
               <p className="text-sm font-sans leading-relaxed text-muted-foreground max-w-sm">
                 Notes, practical guides, and hands-on writings on web development, tools, and tinkering. 

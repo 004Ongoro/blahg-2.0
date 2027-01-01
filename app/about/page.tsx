@@ -1,5 +1,6 @@
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
+import { Mascot } from '@/components/Mascot'
 import { CommunityCallout } from '@/components/CommunityCallout'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
@@ -35,7 +36,8 @@ export default function AboutPage() {
       
       <main className="flex-1 max-w-2xl mx-auto px-4 py-12 md:py-24 w-full">
         <article className="space-y-12">
-          <header className="space-y-4">
+          <header className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
+            <Mascot variant="about" tooltip="that's me!" />
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-black tracking-tight leading-[1.1] text-balance">
               Building, teaching, <br />
               and <span className="text-accent italic">tinkering</span> in Nairobi.

@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { Home, RefreshCcw, Terminal, AlertTriangle } from 'lucide-react'
+import { Mascot } from '@/components/Mascot'
 import { cn } from '@/lib/utils'
 
 export default function NotFound() {
@@ -48,13 +49,18 @@ export default function NotFound() {
         </div>
 
         {/* Error Code Hero */}
-        <div className="relative mb-12">
+        <div className="relative mb-6">
           <h1 className="text-[120px] md:text-[180px] font-black leading-none tracking-tighter opacity-10 blur-sm select-none">
             404
           </h1>
           <h1 className="absolute inset-0 flex items-center justify-center text-8xl md:text-9xl font-black italic tracking-tighter glitch-text">
             404
           </h1>
+        </div>
+
+        {/* Subtle peeking mascot */}
+        <div className="mb-6">
+          <Mascot variant="empty" tooltip="lost?" />
         </div>
         
         {/* Content Pill */}

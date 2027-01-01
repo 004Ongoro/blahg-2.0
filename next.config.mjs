@@ -10,6 +10,24 @@ const nextConfig = {
   async headers() {
     return [
       {
+        source: '/mascot.webp',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+      {
+        source: '/mascot.png',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+      {
         source: '/v/:path*',
         headers: [
           {

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
+import { Mascot } from '@/components/Mascot'
 import { PostList } from '@/components/PostList'
 import { Newsletter } from '@/components/Newsletter'
 import dbConnect from '@/lib/mongodb'
@@ -89,8 +90,9 @@ export default async function HomePage({ searchParams }: Props) {
       <Header />
       <main className="flex-1 max-w-4xl mx-auto px-4 sm:px-6 py-20 md:py-28 w-full space-y-12">
         {/* Hero Section Header */}
-        <section className="space-y-4">
-          <div className="space-y-3">
+        <section className="flex items-center gap-4 sm:gap-6">
+          <Mascot variant="hero" tooltip="hi!" priority />
+          <div className="space-y-3 min-w-0">
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-sans font-black tracking-tight text-foreground leading-[1.1]">
               {filter === 'notes' ? (
                 <>Short <span className="text-accent italic font-serif">Notes</span></>

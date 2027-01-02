@@ -28,20 +28,20 @@ export function Newsletter() {
       if (res.ok) {
         setStatus({
           type: 'success',
-          message: 'You’re subscribed! Check your inbox for confirmation.',
+          message: 'You’re in! Check your inbox for the welcome note.',
         })
-        toast.success('Successfully subscribed to dispatches!')
+        toast.success('Subscribed!')
         try {
           localStorage.setItem('newsletter_subscribed', 'true')
         } catch {}
         setEmail('')
       } else {
-        const errorMsg = data.error || 'Something went wrong. Please check your email and try again.'
+        const errorMsg = data.error || 'Something went wrong. Double-check your email and try again.'
         setStatus({ type: 'error', message: errorMsg })
         toast.error(errorMsg)
       }
     } catch {
-      const errorMsg = 'Failed to connect. Please check your internet connection and try again.'
+      const errorMsg = 'Couldn’t connect right now. Check your internet and try again.'
       setStatus({ type: 'error', message: errorMsg })
       toast.error(errorMsg)
     } finally {
@@ -52,123 +52,102 @@ export function Newsletter() {
   return (
     <section
       aria-labelledby="newsletter-heading"
-      className="relative overflow-hidden rounded-2xl border border-border bg-card p-6 sm:p-8 md:p-10 shadow-xs"
+      className="relative overflow-hidden rounded-[22px] border-[1.5px] border-border bg-marigold-soft p-6 sm:p-8 md:p-9 shadow-tactile-md"
     >
-      {/* Decorative ambient background blur */}
-      <div
-        aria-hidden="true"
-        className="absolute top-0 right-0 w-64 h-64 bg-accent/10 -mr-24 -mt-24 rounded-full blur-3xl pointer-events-none"
-      />
-
       <div className="relative z-10 max-w-xl space-y-4">
-        {/* Category Pill */}
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 text-accent text-xs font-mono font-bold uppercase tracking-wider">
-          <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border-[1.5px] border-border bg-card text-foreground text-[11px] font-mono font-bold uppercase tracking-wider">
+          <Mail className="h-3.5 w-3.5 text-tangerine" aria-hidden="true" />
           <span>Newsletter</span>
         </div>
 
-        {/* Title */}
         <h2
           id="newsletter-heading"
-          className="text-2xl md:text-3xl font-sans font-extrabold tracking-tight text-foreground"
+          className="font-display text-2xl md:text-3xl font-extrabold tracking-tight text-foreground"
         >
-          Something for your <span className="text-accent">Inbox</span>
+          Occasional notes for your <span className="hero-highlight">inbox</span>
         </h2>
 
-        {/* Description & Value Proposition */}
         <p
           id="newsletter-description"
           className="text-sm md:text-base leading-relaxed text-muted-foreground font-sans"
         >
-Interesting things I find, build, break, and learn along the way. From
-    coding experiments to open-source projects and random tech discoveries.
-    Just the good stuff, occasionally.        </p>
+          Cool tools I find, experiments I break, and things worth sharing. No spam, no weekly filler —
+          just the good stuff once in a while.
+        </p>
 
-        {/* Success Feedback View */}
         {status?.type === 'success' ? (
           <div
             role="status"
             aria-live="polite"
-            className="mt-4 p-4 rounded-xl bg-green-500/10 border border-green-500/20 text-foreground space-y-2 animate-in fade-in duration-200"
+            className="mt-3 p-4 rounded-2xl border-[1.5px] border-border bg-lime text-[#16161A] space-y-1.5"
           >
-            <div className="flex items-center gap-2.5 text-green-600 dark:text-green-400 font-bold text-sm">
+            <div className="flex items-center gap-2 font-display font-bold text-sm">
               <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
               <span>{status.message}</span>
             </div>
-            <p className="text-xs text-muted-foreground pl-7">
-              Keep an eye out for upcoming issues on full-stack development and open source projects.
-            </p>
-            <div className="pl-7 pt-1">
-              <button
-                type="button"
-                onClick={() => setStatus(null)}
-                className="text-xs text-accent hover:underline font-mono uppercase tracking-wider font-bold"
-              >
-                Subscribe another email →
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setStatus(null)}
+              className="text-xs font-mono font-bold underline underline-offset-4 pl-7 cursor-pointer"
+            >
+              Add another email →
+            </button>
           </div>
         ) : (
-          /* Accessible, High-Converting Form */
           <form
             onSubmit={handleSubmit}
             noValidate
             aria-describedby="newsletter-description"
             className="space-y-3 pt-1"
           >
-            <div className="flex flex-col sm:flex-row gap-3">
-              <div className="relative flex-1">
-                <label htmlFor="newsletter-email" className="sr-only">
-                  Email address
-                </label>
-                <input
-                  id="newsletter-email"
-                  name="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value)
-                    if (status?.type === 'error') setStatus(null)
-                  }}
-                  placeholder="you@domain.com"
-                  autoComplete="email"
-                  inputMode="email"
-                  spellCheck={false}
-                  required
-                  aria-required="true"
-                  aria-invalid={status?.type === 'error' ? true : undefined}
-                  aria-errormessage={status?.type === 'error' ? 'newsletter-error-message' : undefined}
-                  disabled={loading}
-                  className="w-full bg-background text-foreground px-4 py-3 text-sm font-sans rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent transition-all placeholder:text-muted-foreground/60 disabled:opacity-60"
-                />
-              </div>
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <label htmlFor="newsletter-email" className="sr-only">
+                Email address
+              </label>
+              <input
+                id="newsletter-email"
+                name="email"
+                type="email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value)
+                  if (status?.type === 'error') setStatus(null)
+                }}
+                placeholder="you@domain.com"
+                autoComplete="email"
+                inputMode="email"
+                spellCheck={false}
+                required
+                aria-required="true"
+                aria-invalid={status?.type === 'error' ? true : undefined}
+                disabled={loading}
+                className="flex-1 bg-card text-foreground px-4 py-3 text-sm font-sans rounded-full border-[1.5px] border-border focus:outline-none focus:shadow-[3px_3px_0_var(--cobalt)] transition-all placeholder:text-muted-foreground/70 disabled:opacity-60"
+              />
 
               <button
                 type="submit"
                 disabled={loading || !email.trim()}
                 aria-busy={loading}
-                className="bg-accent text-accent-foreground px-6 py-3 font-mono font-bold uppercase tracking-wider text-xs hover:opacity-95 active:scale-[0.98] transition-all disabled:opacity-50 flex items-center justify-center gap-2 rounded-xl shrink-0 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 bg-tangerine text-[#16161A] px-6 py-3 font-display font-bold text-sm rounded-full border-[1.5px] border-border shadow-tactile-sm hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-tactile-md active:translate-x-0 active:translate-y-0 transition-all disabled:opacity-50 shrink-0 cursor-pointer"
               >
                 {loading ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    <span>Subscribing...</span>
+                    <span>Joining...</span>
                   </>
                 ) : (
                   <>
-                    <span>Join Free</span>
+                    <span>Join free</span>
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </>
                 )}
               </button>
             </div>
 
-            {/* Inline Accessible Error Message */}
             {status?.type === 'error' && (
               <div
                 id="newsletter-error-message"
                 role="alert"
-                aria-live="assertive"
                 className="flex items-center gap-2 text-xs font-semibold text-destructive pt-1"
               >
                 <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -178,18 +157,14 @@ Interesting things I find, build, break, and learn along the way. From
           </form>
         )}
 
-        {/* Friction Reducers & Trust Signals */}
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-[11px] font-mono text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-1 text-[11px] font-mono text-muted-foreground">
           <span className="flex items-center gap-1.5">
-            <Zap className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-            <span>High signal, ~1-2/month</span>
+            <Zap className="h-3.5 w-3.5 text-tangerine" aria-hidden="true" />
+            <span>~1–2 emails a month</span>
           </span>
           <span className="flex items-center gap-1.5">
-            <ShieldCheck className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-            <span>No spam ever</span>
-          </span>
-          <span className="text-muted-foreground/80">
-            Unsubscribe anytime with 1 click
+            <ShieldCheck className="h-3.5 w-3.5 text-cobalt" aria-hidden="true" />
+            <span>No spam, ever</span>
           </span>
         </div>
       </div>

@@ -12,66 +12,41 @@ export function ScrollProgress() {
     const handleScroll = () => {
       const scrolled = window.scrollY
       const maxHeight = document.documentElement.scrollHeight - window.innerHeight
-      const scrollPercent = (scrolled / maxHeight) * 100
-      
-      setProgress(scrollPercent)
-      setIsVisible(scrolled > 300)
+      const pct = maxHeight > 0 ? Math.min(100, Math.max(0, (scrolled / maxHeight) * 100)) : 0
+      setProgress(pct)
+      setIsVisible(scrolled > 280)
     }
 
-    window.addEventListener('scroll', handleScroll)
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    handleScroll()
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
-  const scrollToTop = () => {
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth'
-    })
-  }
-
   return (
-    <button
-      onClick={scrollToTop}
-      className={cn(
-        "fixed bottom-8 right-8 z-40 flex items-center justify-center transition-all duration-500 group",
-        isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10 pointer-events-none"
-      )}
-      aria-label="Scroll to top"
-    >
-      {/* Progress Ring */}
-      <svg className="h-12 w-12 transform -rotate-90">
-        <circle
-          cx="24"
-          cy="24"
-          r="20"
-          stroke="currentColor"
-          strokeWidth="2"
-          fill="transparent"
-          className="text-foreground/5"
-        />
-        <circle
-          cx="24"
-          cy="24"
-          r="20"
-          stroke="currentColor"
-          strokeWidth="2"
-          fill="transparent"
-          strokeDasharray={125.6}
-          strokeDashoffset={125.6 - (125.6 * progress) / 100}
-          strokeLinecap="round"
-          className="text-accent transition-all duration-100 ease-out"
-        />
-      </svg>
+    <>
+      {/* Top gradient reading progress bar matching george.geohack.top */}
+      <div
+        aria-hidden="true"
+        className="fixed top-0 left-0 h-[3.5px] z-[70] pointer-events-none transition-[width] duration-75"
+        style={{
+          width: `${progress}%`,
+          background: 'linear-gradient(90deg, var(--tangerine), var(--marigold), var(--cobalt))',
+        }}
+      />
 
-      {/* Arrow / Percentage */}
-      <div className="absolute inset-0 flex items-center justify-center">
-        <ArrowUp className="h-4 w-4 text-foreground transition-transform group-hover:-translate-y-1" />
-        
-        {/* Subtle Percentage hover hint */}
-        <span className="absolute -top-10 scale-0 group-hover:scale-100 transition-all duration-200 bg-background/80 backdrop-blur-md border border-foreground/5 px-2 py-1 rounded-lg text-[10px] font-black tabular-nums">
-          {Math.round(progress)}%
-        </span>
-      </div>
-    </button>
+      {/* Floating back-to-top tactile button */}
+      <button
+        type="button"
+        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        className={cn(
+          'fixed bottom-6 right-6 z-40 flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-border bg-card text-foreground shadow-tactile-sm hover:bg-tangerine hover:text-[#16161A] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0 active:translate-y-0 transition-all cursor-pointer',
+          isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6 pointer-events-none'
+        )}
+        aria-label="Back to top"
+        title={`Back to top (${Math.round(progress)}%)`}
+      >
+        <ArrowUp className="h-4 w-4" />
+      </button>
+    </>
   )
 }

@@ -5,17 +5,22 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { ThemeToggle } from './ThemeToggle'
-import { ChevronRight, Menu, X } from 'lucide-react'
+import { ArrowUpRight, Menu, X } from 'lucide-react'
 
 const navLinks = [
-  { name: 'posts', href: '/' },
-  { name: 'dispatches', href: '/newsletter/archive' },
-  { name: 'bookmarks', href: '/bookmarks' },
-  { name: 'setup', href: '/setup' },
-  { name: 'about', href: '/about' },
-  { name: 'tags', href: '/tags' },
-  { name: 'archive', href: '/archive' },
-  { name: 'guest logs', href: 'https://guest-blog.geohack.top' },
+  { name: 'Posts', href: '/' },
+  { name: 'Dispatches', href: '/newsletter/archive' },
+  { name: 'Bookmarks', href: '/bookmarks' },
+  { name: 'Setup', href: '/setup' },
+  { name: 'About', href: '/about' },
+  { name: 'Archive', href: '/archive' },
+]
+
+const mobileExtraLinks = [
+  { name: 'Tags', href: '/tags' },
+  { name: 'Series', href: '/series' },
+  { name: 'Guestbook', href: '/guestbook' },
+  { name: 'Guest Logs', href: 'https://guest-blog.geohack.top', external: true },
 ]
 
 export function Header() {
@@ -24,10 +29,9 @@ export function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20)
-    }
-    window.addEventListener('scroll', handleScroll)
+    const handleScroll = () => setIsScrolled(window.scrollY > 18)
+    handleScroll()
+    window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
@@ -35,132 +39,173 @@ export function Header() {
     setIsMobileMenuOpen(false)
   }, [pathname])
 
-  const pathPieces = pathname.split('/').filter(Boolean)
+  useEffect(() => {
+    document.body.style.overflow = isMobileMenuOpen ? 'hidden' : ''
+    return () => {
+      document.body.style.overflow = ''
+    }
+  }, [isMobileMenuOpen])
+
+  const isActive = (href: string) =>
+    href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href)
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 flex justify-center p-3 md:p-4 pointer-events-none">
-      {/* Desktop Navigation HUD */}
-      <div className="hidden md:flex items-center gap-3 max-w-full">
-        {/* Brand & Identity Pill */}
-        <div
-          className={cn(
-            "pointer-events-auto h-11 px-5 flex items-center bg-card/85 backdrop-blur-md border border-border rounded-full shadow-sm transition-all duration-300 hover:border-accent/40",
-            isScrolled ? "shadow-md bg-card/95" : ""
-          )}
-        >
+    <>
+      <header
+        className={cn(
+          'sticky top-0 z-50 h-[72px] w-full flex items-center transition-colors duration-200 border-b-[1.5px]',
+          isScrolled
+            ? 'bg-background/90 backdrop-blur-md border-border'
+            : 'bg-transparent border-transparent'
+        )}
+      >
+        <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3">
+          {/* Brand */}
           <Link
             href="/"
-            className="text-xs font-mono font-bold uppercase tracking-wider text-foreground hover:text-accent transition-colors flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-full px-1"
+            className="group inline-flex items-center gap-2.5 font-display font-extrabold text-[1.06rem] tracking-tight text-foreground shrink-0"
+            aria-label="George Ongoro Blog — home"
           >
-            <span>George</span>
-            <span className="text-accent font-black">Ongoro</span>
-          </Link>
-        </div>
-
-        {/* Dynamic Context & Hover Navigation Pill */}
-        <div className="pointer-events-auto group relative flex items-center h-11 bg-card/85 backdrop-blur-md border border-border rounded-full shadow-sm transition-all duration-300 hover:border-accent/40">
-          {/* Default Breadcrumb Context View */}
-          <div className="flex items-center px-4 group-hover:hidden transition-all duration-300">
-            <span className="text-xs font-mono font-bold text-muted-foreground/60">GO</span>
-            <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/40 mx-1" />
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-foreground truncate max-w-[160px]">
-              {pathPieces.length === 0 ? 'Home' : pathPieces[0]}
+            <span className="brand-mark group-hover:-rotate-6 group-hover:scale-105">g.</span>
+            <span className="hidden sm:inline">George Ongoro</span>
+            <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full border-[1.5px] border-border bg-lime text-[#16161A]">
+              blog
             </span>
-            {pathPieces.length > 1 && (
-              <>
-                <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/40 mx-1" />
-                <span className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground truncate max-w-[100px]">
-                  {pathPieces[pathPieces.length - 1].replace(/-/g, ' ')}
-                </span>
-              </>
-            )}
-          </div>
+          </Link>
 
-          {/* Hover Expanded Navigation Links */}
-          <div className="hidden group-hover:flex items-center gap-1 px-1.5 animate-in fade-in zoom-in-95 duration-200">
-            {navLinks.map((link) => {
-              const isActive = pathname === link.href || (link.href !== '/' && pathname.startsWith(link.href))
-              return (
-                <Link
-                  key={link.name}
-                  href={link.href}
-                  className={cn(
-                    "px-3 py-1.5 rounded-full text-xs font-mono font-semibold uppercase tracking-wider transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    isActive
-                      ? "bg-primary text-primary-foreground font-bold shadow-xs"
-                      : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-                  )}
-                >
-                  {link.name}
-                </Link>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* Theme Toggle Utility Pill */}
-        <div className="pointer-events-auto h-11 w-11 flex items-center justify-center bg-card/85 backdrop-blur-md border border-border rounded-full shadow-sm hover:border-accent/40 transition-all">
-          <ThemeToggle />
-        </div>
-      </div>
-
-      {/* Mobile Navigation HUD */}
-      <div className="md:hidden w-full flex flex-col items-center pointer-events-none">
-        <div
-          className={cn(
-            "pointer-events-auto relative flex flex-col items-center bg-card/95 backdrop-blur-xl border border-border shadow-lg transition-all duration-300 overflow-hidden",
-            isMobileMenuOpen ? "rounded-3xl w-full max-w-[320px]" : "rounded-full w-[240px]"
-          )}
-        >
-          {/* Mobile Main Navigation Bar */}
-          <div className="flex items-center justify-between w-full h-12 px-4">
-            <Link
-              href="/"
-              className="text-xs font-mono font-bold uppercase tracking-wider text-foreground truncate max-w-[120px]"
-            >
-              {isMobileMenuOpen ? "George Ongoro" : (pathPieces[0] || "Home")}
-            </Link>
-
-            <div className="flex items-center gap-2">
-              <ThemeToggle />
-              <button
-                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="flex items-center justify-center h-8 w-8 rounded-full bg-secondary text-foreground transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                aria-label={isMobileMenuOpen ? "Close Navigation Menu" : "Open Navigation Menu"}
-              >
-                {isMobileMenuOpen ? <X size={16} /> : <Menu size={16} />}
-              </button>
-            </div>
-          </div>
-
-          {/* Mobile Expanded Menu Panel */}
-          <div
-            className={cn(
-              "w-full flex flex-col items-center gap-1.5 transition-all duration-300",
-              isMobileMenuOpen ? "p-4 pt-0 max-h-[400px] opacity-100" : "max-h-0 opacity-0 pointer-events-none"
-            )}
+          {/* Desktop Navigation Pill Bar */}
+          <nav
+            aria-label="Primary"
+            className="hidden lg:flex items-center gap-0.5 p-1 rounded-full border-[1.5px] border-soft bg-card/80 backdrop-blur-sm"
           >
-            <div className="w-full h-px bg-border my-2" />
             {navLinks.map((link) => {
-              const isActive = pathname === link.href || (link.href !== '/' && pathname.startsWith(link.href))
+              const active = isActive(link.href)
               return (
                 <Link
                   key={link.name}
                   href={link.href}
                   className={cn(
-                    "w-full py-2.5 px-4 rounded-xl text-xs font-mono font-bold uppercase tracking-wider text-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    isActive
-                      ? "bg-accent text-accent-foreground shadow-xs"
-                      : "bg-secondary/60 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                    'px-3.5 py-1.5 rounded-full text-[13px] font-semibold transition-all',
+                    active
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
                   )}
                 >
                   {link.name}
                 </Link>
               )
             })}
+          </nav>
+
+          {/* Actions */}
+          <div className="flex items-center gap-2 shrink-0">
+            <ThemeToggle />
+
+            <a
+              href="https://george.geohack.top"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border-[1.5px] border-border bg-tangerine text-[#16161A] font-display font-bold text-sm leading-none shadow-[2px_2px_0_var(--shadow-color)] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-tactile-sm active:translate-x-0 active:translate-y-0 transition-all"
+            >
+              <span>Portfolio</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </a>
+
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(true)}
+              className="lg:hidden inline-flex items-center justify-center h-[38px] w-[38px] rounded-full border-[1.5px] border-border bg-card text-foreground shadow-[2px_2px_0_var(--shadow-color)] hover:-translate-x-0.5 hover:-translate-y-0.5 transition-all cursor-pointer"
+              aria-label="Open menu"
+              aria-expanded={isMobileMenuOpen}
+            >
+              <Menu className="h-4 w-4" />
+            </button>
           </div>
         </div>
-      </div>
-    </header>
+      </header>
+
+      {/* Mobile Slide-In Drawer */}
+      <aside
+        aria-hidden={!isMobileMenuOpen}
+        aria-label="Mobile navigation"
+        className={cn(
+          'fixed inset-0 z-[60] lg:hidden bg-background p-5 flex flex-col gap-5 overflow-y-auto transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+          isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full pointer-events-none'
+        )}
+      >
+        <div className="flex items-center justify-between">
+          <Link href="/" className="inline-flex items-center gap-2.5 font-display font-extrabold text-lg">
+            <span className="brand-mark">g.</span>
+            <span>George Ongoro</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="inline-flex items-center justify-center h-[38px] w-[38px] rounded-full border-[1.5px] border-border bg-card text-foreground shadow-[2px_2px_0_var(--shadow-color)] cursor-pointer"
+            aria-label="Close menu"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="flex flex-col gap-2.5">
+          {navLinks.map((link) => {
+            const active = isActive(link.href)
+            return (
+              <Link
+                key={link.name}
+                href={link.href}
+                className={cn(
+                  'px-4 py-3 rounded-2xl border-[1.5px] border-border font-display text-xl font-bold shadow-tactile-sm transition-colors',
+                  active ? 'bg-lime text-[#16161A]' : 'bg-card text-foreground hover:bg-marigold-soft'
+                )}
+              >
+                {link.name}
+              </Link>
+            )
+          })}
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 pt-2">
+          {mobileExtraLinks.map((link) =>
+            link.external ? (
+              <a
+                key={link.name}
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3.5 py-2.5 rounded-xl border-[1.5px] border-border bg-secondary font-mono text-xs font-semibold flex items-center justify-between"
+              >
+                <span>{link.name}</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
+            ) : (
+              <Link
+                key={link.name}
+                href={link.href}
+                className="px-3.5 py-2.5 rounded-xl border-[1.5px] border-border bg-secondary font-mono text-xs font-semibold"
+              >
+                {link.name}
+              </Link>
+            )
+          )}
+        </div>
+
+        <div className="mt-auto pt-4 flex flex-col gap-3">
+          <a
+            href="https://george.geohack.top"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full border-[1.5px] border-border bg-tangerine text-[#16161A] font-display font-bold text-base shadow-tactile-sm"
+          >
+            <span>Visit Portfolio</span>
+            <ArrowUpRight className="h-4 w-4" />
+          </a>
+          <p className="font-mono text-xs text-muted-foreground text-center">
+            code.geohack.top · Nairobi, Kenya
+          </p>
+        </div>
+      </aside>
+    </>
   )
 }

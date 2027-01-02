@@ -11,17 +11,13 @@ import { ExitIntentNewsletter } from '@/components/ExitIntentNewsletter'
 import { FestiveSnow } from '@/components/FestiveSnow'
 import './globals.css'
 
-const jetbrainsMono = {
-  variable: '--font-mono',
-}
-
 const baseUrl = getBaseUrl()
 const gaId = process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID
 
 export const metadata: Metadata = {
   metadataBase: new URL(baseUrl),
   title: {
-    default: 'Blog by George Ongoro - Tech and Coding',
+    default: 'George Ongoro — Blog & Field Notes',
     template: '%s | George Ongoro',
   },
   description: 'Technical notes, hands-on programming guides, and developer experiments by George Ongoro.',
@@ -80,6 +76,12 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning className="scroll-smooth">
       <head>
         <link rel="search" type="application/opensearchdescription+xml" title="George Ongoro Blog" href="/opensearch.xml" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
         <meta name="google-adsense-account" content="ca-pub-1908166869645479" />
         <script
           type="application/ld+json"
@@ -107,7 +109,7 @@ export default function RootLayout({
                   '@id': `${baseUrl}/#person`,
                   name: 'George Ongoro',
                   url: `${baseUrl}/about`,
-                  jobTitle: 'Full-Stack Software Engineer',
+                  jobTitle: 'Full-Stack Developer',
                   description: 'Full-stack developer, open source contributor, and tech writer based in Nairobi.',
                   image: `${baseUrl}/api/og?title=George+Ongoro`,
                   sameAs: [
@@ -125,16 +127,15 @@ export default function RootLayout({
                     'Full-Stack Development',
                     'DevOps & Tooling',
                     'Go',
-                    'Java'
-                  ]
+                    'Java',
+                  ],
                 },
               ],
             }),
           }}
         />
       </head>
-      <body className={`${jetbrainsMono.variable} font-sans antialiased`}>
-        {/* Google Analytics */}
+      <body className="font-sans antialiased">
         {gaId && (
           <>
             <Script
@@ -154,7 +155,7 @@ export default function RootLayout({
 
         <ThemeProvider
           attribute="class"
-          defaultTheme="system"
+          defaultTheme="light"
           enableSystem
           disableTransitionOnChange
         >
@@ -164,14 +165,17 @@ export default function RootLayout({
           <ScrollProgress />
           <CookieBanner />
           <ExitIntentNewsletter />
-          <ContactDialog trigger={
-            <button
-              className="fixed bottom-24 right-8 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-foreground/5 bg-background/70 backdrop-blur-md shadow-sm text-foreground hover:bg-foreground/5 hover:scale-105 active:scale-95 transition-all cursor-pointer"
-              aria-label="Contact"
-            >
-              <MessageSquare className="h-5 w-5" />
-            </button>
-          } />
+          <ContactDialog
+            trigger={
+              <button
+                className="fixed bottom-24 right-6 z-40 flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-border bg-card text-foreground shadow-tactile-sm hover:bg-lime hover:text-[#16161A] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0 active:translate-y-0 transition-all cursor-pointer"
+                aria-label="Say hi"
+                title="Say hi"
+              >
+                <MessageSquare className="h-4 w-4" />
+              </button>
+            }
+          />
         </ThemeProvider>
       </body>
     </html>

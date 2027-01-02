@@ -10,9 +10,9 @@ interface PostReactionsProps {
 }
 
 const REACTION_TYPES = [
-  { id: 'like', icon: ThumbsUp, label: 'Cool', color: 'bg-blue-500' },
-  { id: 'mindblown', icon: Zap, label: 'Zap', color: 'bg-yellow-500' },
-  { id: 'rocket', icon: Rocket, label: 'Ship It', color: 'bg-purple-500' },
+  { id: 'like', icon: ThumbsUp, label: 'Cool', activeBg: 'bg-cobalt text-white' },
+  { id: 'mindblown', icon: Zap, label: 'Nice', activeBg: 'bg-marigold text-[#16161A]' },
+  { id: 'rocket', icon: Rocket, label: 'Ship it', activeBg: 'bg-tangerine text-[#16161A]' },
 ]
 
 export function PostReactions({ slug, initialReactions }: PostReactionsProps) {
@@ -27,23 +27,17 @@ export function PostReactions({ slug, initialReactions }: PostReactionsProps) {
     }
 
     const controller = new AbortController()
-    const fetchReactions = async () => {
-      try {
-        const res = await fetch(`/api/posts/${slug}/react`, {
-          signal: controller.signal
-        })
-        if (res.ok) {
-          const data = await res.json()
-          setReactions(data.reactions)
-        }
-      } catch (err) {
+    fetch(`/api/posts/${slug}/react`, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.reactions) setReactions(data.reactions)
+      })
+      .catch((err) => {
         if ((err as Error).name !== 'AbortError') {
           console.error('Failed to fetch reactions', err)
         }
-      }
-    }
+      })
 
-    fetchReactions()
     return () => controller.abort()
   }, [slug])
 
@@ -51,7 +45,7 @@ export function PostReactions({ slug, initialReactions }: PostReactionsProps) {
     if (reacted[type]) return
 
     setAnimating(type)
-    setTimeout(() => setAnimating(null), 1000)
+    setTimeout(() => setAnimating(null), 650)
 
     try {
       const res = await fetch(`/api/posts/${slug}/react`, {
@@ -63,7 +57,6 @@ export function PostReactions({ slug, initialReactions }: PostReactionsProps) {
       if (res.ok) {
         const data = await res.json()
         setReactions(data.reactions)
-        
         const newReacted = { ...reacted, [type]: true }
         setReacted(newReacted)
         localStorage.setItem(`reacted-${slug}`, JSON.stringify(newReacted))
@@ -74,21 +67,12 @@ export function PostReactions({ slug, initialReactions }: PostReactionsProps) {
   }
 
   return (
-    <div className="border border-foreground/5 bg-card p-8 mb-16">
-      <style jsx>{`
-        @keyframes float-up {
-          0% { transform: translateY(0) scale(1); opacity: 1; }
-          100% { transform: translateY(-30px) scale(1.2); opacity: 0; }
-        }
-        .animate-float-up {
-          animation: float-up 0.8s ease-out forwards;
-        }
-      `}</style>
-      <h3 className="font-bold text-xs uppercase tracking-widest text-muted-foreground mb-6">
-        Enjoyed this?
+    <div className="rounded-[20px] border-[1.5px] border-border bg-card p-6 shadow-tactile-sm">
+      <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-muted-foreground mb-4">
+        Enjoyed this? Leave a reaction
       </h3>
-      
-      <div className="flex flex-wrap gap-3">
+
+      <div className="flex flex-wrap gap-2.5">
         {REACTION_TYPES.map((type) => {
           const Icon = type.icon
           const count = reactions[type.id] || 0
@@ -98,26 +82,19 @@ export function PostReactions({ slug, initialReactions }: PostReactionsProps) {
           return (
             <button
               key={type.id}
+              type="button"
               onClick={() => handleReact(type.id)}
               disabled={hasReacted}
               className={cn(
-                "group relative flex items-center gap-2 px-4 py-2 border transition-all text-sm font-medium",
-                hasReacted 
-                  ? "bg-foreground text-background border-foreground cursor-default" 
-                  : "bg-background border-foreground/10 hover:border-accent hover:text-accent"
+                'inline-flex items-center gap-2 px-4 py-2 rounded-full border-[1.5px] border-border font-display text-sm font-bold transition-all shadow-[2px_2px_0_var(--shadow-color)]',
+                hasReacted
+                  ? cn(type.activeBg, 'cursor-default')
+                  : 'bg-background text-foreground hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-lime hover:text-[#16161A] cursor-pointer'
               )}
             >
-              <Icon className={cn("w-4 h-4", isAnimating && "animate-bounce")} />
-              <span className="uppercase text-[10px] tracking-widest">{type.label}</span>
-              <span className="ml-1 opacity-40 tabular-nums">
-                {count}
-              </span>
-
-              {isAnimating && (
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <Icon className={cn("w-6 h-6 p-1 rounded-full text-white animate-float-up", type.color)} />
-                </div>
-              )}
+              <Icon className={cn('w-4 h-4', isAnimating && 'animate-bounce')} />
+              <span>{type.label}</span>
+              <span className="font-mono text-xs opacity-75 tabular-nums">{count}</span>
             </button>
           )
         })}

@@ -5,6 +5,8 @@ import { FormattedDate } from './FormattedDate'
 import { ArrowUpRight, BookOpen, Clock, Tag, User, Zap } from 'lucide-react'
 import { VerifiedAuthorPill } from './VerifiedBadge'
 
+const ACCENTS = ['#FF5D2A', '#2B5BFF', '#C7F266', '#FFB800']
+
 interface PostCardProps {
   title: string
   slug: string
@@ -17,6 +19,7 @@ interface PostCardProps {
   authorName?: string
   isGuest?: boolean
   coverImage?: string
+  index?: number
 }
 
 export function PostCard({
@@ -31,90 +34,101 @@ export function PostCard({
   authorName,
   isGuest,
   coverImage,
+  index = 0,
 }: PostCardProps) {
   const isNote = type === 'note'
   const itemUrl = isNote ? `/note/${slug}` : `/post/${slug}`
+  const accent = isNote ? '#FFB800' : ACCENTS[index % ACCENTS.length]
 
   return (
-    <article className="group relative overflow-hidden border border-border bg-card/70 backdrop-blur-xs p-6 md:p-8 rounded-2xl shadow-xs hover:shadow-lg transition-all duration-300 hover:-translate-y-1 hover:border-accent/40 mb-6">
-      {/* Ambient Top Hover Accent Bar */}
-      <div className="absolute top-0 left-0 right-0 h-1 bg-accent/0 group-hover:bg-accent transition-all duration-300" />
+    <article
+      style={{ '--post-accent': accent } as React.CSSProperties}
+      className="group relative overflow-hidden border-[1.5px] border-border bg-card rounded-[20px] shadow-tactile-sm hover:shadow-tactile-lg hover:-translate-x-0.5 hover:-translate-y-1 transition-all duration-200 mb-5"
+    >
+      {/* Top playful color stripe */}
+      <div
+        aria-hidden="true"
+        className="h-1.5 w-full border-b-[1.5px] border-border"
+        style={{ backgroundColor: accent }}
+      />
 
-      <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
-        
-        {/* Optional Cover Image Thumbnail */}
+      <div className="p-5 sm:p-6 md:p-7 flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
+        {/* Optional Cover Image */}
         {coverImage && (
-          <Link href={itemUrl} className="shrink-0 w-full md:w-44 aspect-video md:aspect-4/3 rounded-xl overflow-hidden border border-border bg-muted/30 group/img">
+          <Link
+            href={itemUrl}
+            className="shrink-0 w-full md:w-44 aspect-video md:aspect-[4/3] rounded-2xl overflow-hidden border-[1.5px] border-border bg-secondary group/img"
+          >
             <img
               src={coverImage}
               alt={title}
-              className="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-500"
+              className="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-300"
               loading="lazy"
             />
           </Link>
         )}
 
-        <div className="flex-1 space-y-3.5">
-          {/* Metadata Badges Bar */}
-          <div className="flex flex-wrap items-center gap-2.5 text-xs font-mono font-semibold uppercase tracking-wider text-muted-foreground">
+        <div className="flex-1 space-y-3 min-w-0">
+          {/* Meta Pills */}
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono font-semibold text-muted-foreground">
             {isNote && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-accent/20 text-accent text-[11px] font-bold">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border-[1.5px] border-border bg-marigold text-[#16161A] font-bold">
                 <Zap size={11} />
                 <span>Note</span>
               </span>
             )}
 
             {series && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-accent/15 text-accent text-[11px]">
-                <BookOpen size={12} />
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border-[1.5px] border-border bg-cobalt-soft text-foreground font-bold">
+                <BookOpen size={11} />
                 <span>{series}</span>
               </span>
             )}
 
             {isGuest ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary text-secondary-foreground text-[11px]">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border-[1.5px] border-border bg-secondary text-foreground">
                 <User size={11} />
-                <span>{authorName || 'Guest Log'}</span>
+                <span>{authorName || 'Guest'}</span>
               </span>
             ) : (
               <VerifiedAuthorPill tooltipSide="bottom" tooltipAlign="start" />
             )}
 
-            <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-muted-foreground">
               <FormattedDate date={createdAt} />
-              <span className="h-1 w-1 rounded-full bg-accent/40" />
-              <span className="flex items-center gap-1">
-                <Clock size={12} className="opacity-70" />
-                <span>{isNote ? '< 30s read' : `${readTime} min read`}</span>
+              <span>·</span>
+              <span className="inline-flex items-center gap-1">
+                <Clock size={11} />
+                <span>{isNote ? '< 30s' : `${readTime} min`}</span>
               </span>
-            </div>
+            </span>
           </div>
 
-          {/* Article / Note Title */}
+          {/* Title */}
           <Link
             href={itemUrl}
-            className="block group-hover:text-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
+            className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <h2 className="text-xl md:text-2xl font-sans font-extrabold text-foreground tracking-tight leading-snug">
+            <h2 className="font-display text-xl md:text-2xl font-extrabold text-foreground tracking-tight leading-snug group-hover:text-cobalt transition-colors">
               {title}
             </h2>
           </Link>
 
-          {/* Article / Note Excerpt */}
-          <p className="line-clamp-2 text-sm md:text-[15px] leading-relaxed text-muted-foreground font-sans font-normal">
+          {/* Excerpt */}
+          <p className="line-clamp-2 text-sm md:text-[15px] leading-relaxed text-muted-foreground font-sans">
             {excerpt}
           </p>
 
-          {/* Tags Chips Row */}
+          {/* Tags */}
           {tags && tags.length > 0 && (
-            <div className="flex flex-wrap gap-2 pt-1.5">
+            <div className="flex flex-wrap gap-1.5 pt-1">
               {tags.slice(0, 4).map((tag) => (
                 <Link
                   key={tag}
                   href={`/tags?tag=${encodeURIComponent(tag)}`}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-mono font-medium rounded-lg bg-secondary/70 text-secondary-foreground hover:bg-accent hover:text-accent-foreground transition-all duration-200"
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 text-[11px] font-mono rounded-md bg-secondary text-muted-foreground border border-soft hover:bg-lime hover:text-[#16161A] hover:border-border transition-colors"
                 >
-                  <Tag size={10} className="opacity-60" />
+                  <Tag size={10} />
                   <span>{tag}</span>
                 </Link>
               ))}
@@ -122,13 +136,13 @@ export function PostCard({
           )}
         </div>
 
-        {/* Read Action Button */}
+        {/* Action Circle Button */}
         <Link
           href={itemUrl}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-background transition-all duration-300 group-hover:bg-accent group-hover:text-accent-foreground group-hover:border-accent md:mt-1 shrink-0 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full border-[1.5px] border-border bg-card text-foreground shrink-0 md:mt-1 transition-all duration-200 shadow-[2px_2px_0_var(--shadow-color)] group-hover:rotate-45 group-hover:bg-[var(--post-accent)] group-hover:text-[#16161A]"
           aria-label={isNote ? `Read note: ${title}` : `Read article: ${title}`}
         >
-          <ArrowUpRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          <ArrowUpRight className="h-4 w-4" />
         </Link>
       </div>
     </article>

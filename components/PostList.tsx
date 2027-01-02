@@ -24,19 +24,20 @@ interface PostListProps {
 export function PostList({ posts }: PostListProps) {
   if (posts.length === 0) {
     return (
-      <div className="border border-dashed border-border p-12 text-center rounded-2xl bg-card/40">
-        <p className="text-muted-foreground font-mono font-semibold uppercase tracking-wider text-xs">
-          No entries published yet.
+      <div className="border-[1.5px] border-dashed border-border p-12 text-center rounded-[22px] bg-card shadow-tactile-sm">
+        <p className="text-muted-foreground font-mono font-semibold text-sm">
+          Nothing published here yet — check back soon.
         </p>
       </div>
     )
   }
 
   return (
-    <div className="flex flex-col space-y-2">
-      {posts.map((post) => (
+    <div className="flex flex-col">
+      {posts.map((post, idx) => (
         <PostCard
           key={post._id}
+          index={idx}
           title={post.title}
           slug={post.slug}
           excerpt={post.excerpt}

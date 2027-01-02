@@ -3,7 +3,6 @@
 import * as React from 'react'
 import { Moon, Sun } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import { cn } from '@/lib/utils'
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme()
@@ -13,33 +12,17 @@ export function ThemeToggle() {
     setMounted(true)
   }, [])
 
-  if (!mounted) return null
-
-  const toggleTheme = () => {
-    setTheme(theme === 'dark' ? 'light' : 'dark')
-  }
-
-  const getThemeIcon = () => {
-    if (theme === 'dark') {
-      return <Moon className="h-4 w-4 text-indigo-400" />
-    }
-    return <Sun className="h-4 w-4 text-amber-500" />
-  }
-
-  const getTooltip = () => {
-    return theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'
-  }
+  const isDark = mounted && theme === 'dark'
 
   return (
     <button
-      onClick={toggleTheme}
-      className={cn(
-        "flex items-center justify-center h-8 w-8 rounded-full transition-all hover:bg-foreground/10 active:scale-95 text-foreground"
-      )}
-      title={getTooltip()}
-      aria-label={getTooltip()}
+      type="button"
+      onClick={() => setTheme(isDark ? 'light' : 'dark')}
+      className="inline-flex items-center justify-center h-[38px] w-[38px] rounded-full border-[1.5px] border-border bg-card text-foreground shadow-[2px_2px_0_var(--shadow-color)] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-tactile-sm hover:bg-marigold-soft transition-all cursor-pointer"
+      title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
     >
-      {getThemeIcon()}
+      {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
       <span className="sr-only">Toggle theme</span>
     </button>
   )

@@ -216,49 +216,48 @@ export default async function NotePage({ params }: Props) {
 
       <Header />
 
-      <main className="flex-1 max-w-3xl mx-auto px-4 sm:px-6 py-12 md:py-20 w-full space-y-10">
+      <main className="flex-1 max-w-3xl mx-auto px-4 sm:px-6 pt-8 md:pt-12 pb-16 w-full space-y-8">
         {/* Navigation & Actions Top Bar */}
-        <div className="flex items-center justify-between border-b border-border/60 pb-4">
+        <div className="flex items-center justify-between border-b-[1.5px] border-dashed border-soft pb-4">
           <Link
             href="/?filter=notes"
-            className="text-muted-foreground hover:text-accent font-mono font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border-[1.5px] border-border bg-card text-foreground font-mono font-bold text-xs shadow-[2px_2px_0_var(--shadow-color)] hover:bg-lime hover:text-[#16161A] transition-all"
           >
-            <ArrowLeft className="h-4 w-4" /> Back to Notes
+            <ArrowLeft className="h-4 w-4" />
+            <span>All notes</span>
           </Link>
-          <div className="flex items-center gap-3">
-            <SocialShare title={note.title} slug={`note/${slug}`} />
-          </div>
+          <SocialShare title={note.title} slug={`note/${slug}`} />
         </div>
 
         {/* Note Article Body Card */}
-        <article className="border border-border bg-card/70 backdrop-blur-xs rounded-2xl p-6 md:p-10 shadow-xs space-y-8">
+        <article className="space-y-7">
           {/* Header Metadata */}
-          <header className="space-y-4 border-b border-border/40 pb-6">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-accent/15 text-accent text-[11px] font-mono font-bold uppercase tracking-wider">
+          <header className="space-y-4 border-b-[1.5px] border-dashed border-soft pb-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="tactile-pill !bg-marigold !text-[#16161A]">
                 <Zap size={12} />
-                <span>Short Note</span>
+                <span>Short note</span>
               </span>
 
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary text-secondary-foreground text-[11px] font-mono font-semibold uppercase tracking-wider">
-                <Clock size={11} className="opacity-70" />
+              <span className="tactile-pill !bg-secondary !text-muted-foreground">
+                <Clock size={11} />
                 <span>&lt; 30s read</span>
               </span>
 
-              <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground ml-auto">
-                <Calendar size={11} className="opacity-70" />
+              <div className="flex items-center gap-1.5 text-xs font-mono text-muted-foreground ml-auto">
+                <Calendar size={12} className="text-tangerine" />
                 <FormattedDate date={note.createdAt} />
               </div>
             </div>
 
-            <h1 className="text-2xl md:text-3xl lg:text-4xl font-sans font-black tracking-tight leading-snug text-foreground">
+            <h1 className="font-display text-2xl md:text-3xl lg:text-4xl font-extrabold tracking-tight leading-snug text-foreground">
               {note.title}
             </h1>
 
             {/* Author Credit */}
-            <div className="flex items-center gap-3 pt-2">
-              <div className="h-8 w-8 rounded-full bg-accent/15 text-accent flex items-center justify-center font-mono font-extrabold text-xs border border-accent/20 shrink-0">
-                {note.isGuest ? (note.authorName ? note.authorName.charAt(0).toUpperCase() : 'G') : 'GO'}
+            <div className="flex items-center gap-3 pt-1">
+              <div className="h-9 w-9 rounded-xl bg-tangerine text-[#16161A] flex items-center justify-center font-display font-extrabold text-xs border-[1.5px] border-border shadow-[2px_2px_0_var(--shadow-color)] shrink-0">
+                {note.isGuest ? (note.authorName ? note.authorName.charAt(0).toUpperCase() : 'G') : 'g.'}
               </div>
               <div className="text-xs font-mono">
                 <span className="text-muted-foreground">Written by </span>
@@ -283,12 +282,12 @@ export default async function NotePage({ params }: Props) {
 
           {/* Tags Chips */}
           {note.tags && note.tags.length > 0 && (
-            <div className="flex flex-wrap gap-2 pt-4 border-t border-border/40">
+            <div className="flex flex-wrap gap-1.5 pt-4 border-t-[1.5px] border-dashed border-soft">
               {note.tags.map((tag: string) => (
                 <Link
                   key={tag}
                   href={`/tags?tag=${encodeURIComponent(tag)}`}
-                  className="text-xs font-mono font-medium text-muted-foreground hover:text-accent transition-colors"
+                  className="text-xs font-mono font-medium px-2.5 py-0.5 rounded-md bg-secondary text-muted-foreground border border-soft hover:bg-lime hover:text-[#16161A] hover:border-border transition-colors"
                 >
                   #{tag}
                 </Link>
@@ -299,21 +298,21 @@ export default async function NotePage({ params }: Props) {
 
         {/* Related Notes and Articles */}
         {relatedNotes && relatedNotes.length > 0 && (
-          <div className="space-y-4 pt-4 border-t border-border/40">
-            <h2 className="text-[11px] font-mono font-bold uppercase tracking-widest text-muted-foreground/60">
-              Related Writings &amp; Notes
+          <div className="space-y-4">
+            <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground">
+              More notes &amp; posts
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
               {relatedNotes.map((item: any) => (
                 <Link
                   key={item.slug}
                   href={item.type === 'note' ? `/note/${item.slug}` : `/post/${item.slug}`}
-                  className="p-4 border border-border/60 bg-card/50 hover:bg-card hover:border-accent/30 transition-all rounded-xl flex flex-col justify-between group"
+                  className="p-4 border-[1.5px] border-border bg-card shadow-tactile-sm hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-tactile-md hover:bg-marigold-soft transition-all rounded-[18px] flex flex-col justify-between group"
                 >
-                  <span className="text-[10px] font-mono text-accent uppercase font-bold mb-1">
+                  <span className="text-[10px] font-mono text-tangerine uppercase font-bold mb-1">
                     {item.type === 'note' ? 'Note' : 'Article'}
                   </span>
-                  <h3 className="text-xs font-bold text-foreground group-hover:text-accent transition-colors line-clamp-2 leading-snug">
+                  <h3 className="font-display text-sm font-bold text-foreground line-clamp-2 leading-snug">
                     {item.title}
                   </h3>
                 </Link>

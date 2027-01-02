@@ -178,7 +178,7 @@ export function VerifiedAuthorPill({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border border-amber-500/25 bg-gradient-to-r from-amber-500/12 to-orange-500/10 pl-1 pr-2.5 py-0.5 text-[11px] font-mono font-bold normal-case tracking-normal text-foreground/90 transition-colors hover:border-amber-500/45 hover:from-amber-500/18 hover:to-orange-500/15',
+        'inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-border bg-marigold-soft pl-1 pr-2.5 py-0.5 text-[11px] font-mono font-bold normal-case tracking-normal text-foreground transition-colors hover:bg-marigold hover:text-[#16161A]',
         className
       )}
       title={`Verified platform admin: ${name}`}

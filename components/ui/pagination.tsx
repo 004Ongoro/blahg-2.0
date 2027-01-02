@@ -1,10 +1,6 @@
 import * as React from 'react'
 import Link from 'next/link'
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  MoreHorizontalIcon,
-} from 'lucide-react'
+import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 
@@ -20,15 +16,12 @@ function Pagination({ className, ...props }: React.ComponentProps<'nav'>) {
   )
 }
 
-function PaginationContent({
-  className,
-  ...props
-}: React.ComponentProps<'ul'>) {
+function PaginationContent({ className, ...props }: React.ComponentProps<'ul'>) {
   return (
     <ul
       data-slot="pagination-content"
       className={cn(
-        'flex flex-row items-center gap-1 p-1 bg-background/50 backdrop-blur-md border border-foreground/5 rounded-full shadow-sm',
+        'flex flex-row items-center gap-1.5 p-1.5 bg-card border-[1.5px] border-border rounded-full shadow-tactile-sm',
         className
       )}
       {...props}
@@ -56,12 +49,12 @@ function PaginationLink({
       data-slot="pagination-link"
       data-active={isActive}
       className={cn(
-        "flex items-center justify-center rounded-full transition-all text-[10px] font-black uppercase tracking-widest",
-        size === 'icon' ? "size-9" : "h-9 px-4",
-        isActive 
-          ? "bg-foreground text-background shadow-md" 
-          : "text-muted-foreground/60 hover:text-foreground hover:bg-foreground/5",
-        className,
+        'flex items-center justify-center rounded-full border-[1.5px] font-display font-bold text-xs transition-all',
+        size === 'icon' ? 'size-9' : 'h-9 px-4',
+        isActive
+          ? 'bg-primary text-primary-foreground border-border shadow-[2px_2px_0_var(--tangerine)]'
+          : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-marigold-soft hover:border-border',
+        className
       )}
       {...props}
     />
@@ -79,8 +72,8 @@ function PaginationPrevious({
       className={cn('gap-1', className)}
       {...props}
     >
-      <ChevronLeftIcon className="size-3" />
-      <span className="hidden sm:block">PREV</span>
+      <ChevronLeftIcon className="size-3.5" />
+      <span className="hidden sm:block">Prev</span>
     </PaginationLink>
   )
 }
@@ -96,21 +89,18 @@ function PaginationNext({
       className={cn('gap-1', className)}
       {...props}
     >
-      <span className="hidden sm:block">NEXT</span>
-      <ChevronRightIcon className="size-3" />
+      <span className="hidden sm:block">Next</span>
+      <ChevronRightIcon className="size-3.5" />
     </PaginationLink>
   )
 }
 
-function PaginationEllipsis({
-  className,
-  ...props
-}: React.ComponentProps<'span'>) {
+function PaginationEllipsis({ className, ...props }: React.ComponentProps<'span'>) {
   return (
     <span
       aria-hidden
       data-slot="pagination-ellipsis"
-      className={cn('flex size-9 items-center justify-center text-muted-foreground/30', className)}
+      className={cn('flex size-9 items-center justify-center text-muted-foreground', className)}
       {...props}
     >
       <MoreHorizontalIcon className="size-4" />

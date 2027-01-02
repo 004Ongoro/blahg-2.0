@@ -101,16 +101,6 @@ export function Header() {
           <div className="flex items-center gap-2 shrink-0">
             <ThemeToggle />
 
-            <a
-              href="https://george.geohack.top"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border-[1.5px] border-border bg-tangerine text-[#16161A] font-display font-bold text-sm leading-none shadow-[2px_2px_0_var(--shadow-color)] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-tactile-sm active:translate-x-0 active:translate-y-0 transition-all"
-            >
-              <span>Portfolio</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </a>
-
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(true)}
@@ -192,15 +182,6 @@ export function Header() {
         </div>
 
         <div className="mt-auto pt-4 flex flex-col gap-3">
-          <a
-            href="https://george.geohack.top"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full border-[1.5px] border-border bg-tangerine text-[#16161A] font-display font-bold text-base shadow-tactile-sm"
-          >
-            <span>Visit Portfolio</span>
-            <ArrowUpRight className="h-4 w-4" />
-          </a>
           <p className="font-mono text-xs text-muted-foreground text-center">
             code.geohack.top · Nairobi, Kenya
           </p>
